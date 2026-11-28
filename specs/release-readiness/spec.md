@@ -196,7 +196,7 @@ Release-facing comments and changelog text MUST describe the state the
 repository is actually in. `runtime/installer.ts` MUST NOT describe the
 pending-release branch as live while `DEFAULT_PIN.state` is `released`.
 `.github/workflows/ci.yml` MUST NOT name a vendored runtime artifact different
-from the one `package.json`'s `drenyra-ai` devDependency names. `CHANGELOG.md`
+from the one `package.json`'s bundled `drenyra-ai` dependency names. `CHANGELOG.md`
 MUST NOT record a theme file that does not exist under `themes/`.
 
 #### Scenario: Installer comment matches the live pin branch
@@ -209,8 +209,8 @@ MUST NOT record a theme file that does not exist under `themes/`.
 #### Scenario: CI comment matches the pinned dependency
 
 - GIVEN `.github/workflows/ci.yml`'s test-job comment about the pinned runtime
-  devDependency
-- WHEN it is compared with `package.json#/devDependencies/drenyra-ai`
+  dependency
+- WHEN it is compared with `package.json#/dependencies/drenyra-ai`
 - THEN both name the same vendored runtime version
 
 #### Scenario: Changelog names only existing themes

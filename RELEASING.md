@@ -78,8 +78,11 @@ follow it in order for every runtime pin change.
    `PIN_ENTRY_SHA256` in `scripts/refresh-program-lock-facts.mjs`. Update both to
    the new entry-artifact checksum in the same commit, deliberately: the
    generator never derives a trust anchor.
-4. **Update the manifest and references.** `package.json` devDependency
-   (`file:./vendored/drenyra-ai-<v>.tgz`), `bun.lock` (via install), then sed the
+4. **Update the manifest and references.** `package.json` dependency
+   (`file:./vendored/drenyra-ai-<v>.tgz`; it stays in `bundleDependencies` so
+   the packed package carries the runtime and installs work with scripts
+   blocked), `bun.lock` (via install), `package-lock.json` (`bun run
+   deps:mirror`), then sed the
    exact version across the pin-asserting tests (`pin`, `installer`, `doctor`,
    `status`, `extension`, `package-verify`, `contracts`, `evidence-status`,
    `accounting-status`, adapter-boundary audit/replacement) and the docs
@@ -87,8 +90,9 @@ follow it in order for every runtime pin change.
    versions that merely coincidentally match the runtime version are left alone.
 5. **Rebuild dist BEFORE `bun install`.** The postinstall hook runs
    `dist/scripts/install-drenyra-ai.js`, which is a stale build artifact: if it
-   still embeds the old pin, it will re-install the OLD runtime over the freshly
-   linked one. Always `node scripts/build.mjs` first, then `bun install`.
+   still embeds the old pin, the freshly linked runtime fails its verification
+   and the hook re-installs the OLD one over it. Always `node scripts/build.mjs`
+   first, then `bun install`.
 6. **Reconcile content hashes.** If any covered contract bytes changed (e.g.
    `contracts/runtime-dependency.md`), run `node scripts/verify-package-files.mjs
    --update` — never hand-edit the manifest.

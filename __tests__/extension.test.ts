@@ -36,6 +36,8 @@ import {
   type FiscalGuardExtensionAPI,
 } from "../extensions/fiscal-guard.js";
 import { ScopeContextStore } from "../runtime/context.js";
+import { DEFAULT_PIN } from "../runtime/pin.js";
+import { vendoredTarballFor } from "../runtime/installer.js";
 import { makeCanonicalScope } from "./helpers/authority-fixtures.js";
 import { sha256Canonical } from "../lib/canonicalization.js";
 import type { EngramClientResult } from "../runtime/engram-client.js";
@@ -228,13 +230,27 @@ describe("registerDrenyraShellExtension", () => {
     const { pi, registered } = makeMockPi();
     registerDrenyraShellExtension(pi);
     const output = await runHandler(registered[1].handler, "");
-    // drenyra-ai is installed as a devDependency (the postinstall artifact in
-    // a real consumer), so the doctor reports "verified" against the repo root.
+    // drenyra-ai is a bundled dependency (installed package-local in a real
+    // consumer too), so the doctor reports "verified" against the repo root.
     expect(output).toContain("verified");
   });
 });
 
 describe("entrypoint packaging (T-S4A-004)", () => {
+  it("bundles the pinned runtime from the vendored tarball (packed-install-runtime-resolution S2)", () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+      bundleDependencies?: string[];
+    };
+    // Installs with scripts blocked (npm 12, Pi) only work when the runtime
+    // ships inside the package; doctor then verifies it package-local.
+    expect(pkg.dependencies?.["drenyra-ai"]).toBe(`file:./${vendoredTarballFor(DEFAULT_PIN)}`);
+    expect(pkg.bundleDependencies).toEqual(["drenyra-ai"]);
+    expect(pkg.devDependencies?.["drenyra-ai"]).toBeUndefined();
+    expect(Object.keys(pkg.dependencies ?? {})).toEqual(["drenyra-ai"]);
+  });
+
   it("points pi.extensions at the exact compiled entry file (one entrypoint)", () => {
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf8"),

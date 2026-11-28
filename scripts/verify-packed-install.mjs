@@ -21,8 +21,16 @@
  * or hex strings, never floats.
  */
 
-import { execSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -172,6 +180,54 @@ try {
   } else {
     failures.push("installed package lacks dist/scripts/install-drenyra-ai.js");
   }
+
+  if (DEFAULT_PIN.state === "released") {
+    const installedPkg = join(installDir, "node_modules", "drenyra-shell");
+
+    // (d) doctor, run directly on the installed package, verifies the bundled
+    // runtime — independent of whatever the postinstall printed.
+    try {
+      const { doctor } = await import(
+        pathToFileURL(join(installedPkg, "dist", "runtime", "doctor.js")).href
+      );
+      const report = await doctor({ pin: DEFAULT_PIN, packageRoot: installedPkg });
+      if (report.verdict === "verified") {
+        console.log("packed-install: doctor on the installed package — verified — OK");
+      } else {
+        failures.push(
+          `doctor on the installed package returned "${report.verdict}": ${report.issues.join("; ")}`,
+        );
+      }
+    } catch (error) {
+      failures.push(`doctor on the installed package threw: ${error.message}`);
+    }
+
+    // (e) the bundled runtime is byte-identical to the vendored tarball. The
+    // bundle is packed from the packer's node_modules, and doctor hashes only
+    // the entry artifact, so this closes the gap for every other file.
+    const vendored = join(root, "vendored", `${DEFAULT_PIN.package}-${DEFAULT_PIN.version}.tgz`);
+    const extractDir = join(work, "vendored-extract");
+    try {
+      mkdirSync(extractDir, { recursive: true });
+      execFileSync("tar", ["xzf", vendored, "-C", extractDir]);
+      const expected = hashTree(join(extractDir, "package"));
+      const actual = hashTree(join(installedPkg, "node_modules", DEFAULT_PIN.package));
+      const differences = [...new Set([...expected.keys(), ...actual.keys()])]
+        .filter((file) => expected.get(file) !== actual.get(file))
+        .sort();
+      if (differences.length === 0) {
+        console.log(
+          `packed-install: bundled runtime matches the vendored tarball (${expected.size} files) — OK`,
+        );
+      } else {
+        failures.push(
+          `bundled runtime differs from the vendored tarball in ${differences.length} file(s): ${differences.slice(0, 5).join(", ")}`,
+        );
+      }
+    } catch (error) {
+      failures.push(`could not compare the bundled runtime with the vendored tarball: ${error.message}`);
+    }
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
   rmSync(installDir, { recursive: true, force: true });
@@ -183,3 +239,18 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("verify-packed-install: OK");
+
+/** sha256 of every file under a directory, keyed by its relative path. */
+function hashTree(dir, prefix = "", out = new Map()) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (rel === "node_modules") continue; // nested deps are not part of the tarball
+      hashTree(full, rel, out);
+    } else if (entry.isFile()) {
+      out.set(rel, createHash("sha256").update(readFileSync(full)).digest("hex"));
+    }
+  }
+  return out;
+}

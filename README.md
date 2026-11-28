@@ -342,6 +342,11 @@ pi install npm:drenyra-shell
 Publication is an open release item in [ROADMAP.md](ROADMAP.md). Do not expect
 that command to work until the npm release ships.
 
+The package bundles its pinned runtime, so it installs and verifies even when
+install scripts are blocked (npm 12's default, and how Pi installs packages).
+`bun run build && node scripts/verify-packed-install.mjs` proves that path on
+the packed artifact before any release.
+
 ### First run
 
 Inside Pi, follow this order — each step's prerequisite is the previous one:
