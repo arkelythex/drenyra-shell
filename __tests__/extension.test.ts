@@ -251,6 +251,21 @@ describe("entrypoint packaging (T-S4A-004)", () => {
     expect(Object.keys(pkg.dependencies ?? {})).toEqual(["drenyra-ai"]);
   });
 
+  it("declares typebox as a host-provided peer, never a dependency", () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+    };
+    // The compiled extension imports typebox at load. Pi maps it to its own
+    // copy (Pi docs/packages.md: host-provided packages go in peerDependencies
+    // with "*"), and a plain npm install fetches the required peer, so the
+    // extension loads with install scripts blocked.
+    expect(pkg.peerDependencies?.["typebox"]).toBe("*");
+    expect(pkg.peerDependenciesMeta?.["typebox"]?.optional).not.toBe(true);
+    expect(pkg.dependencies?.["typebox"]).toBeUndefined();
+  });
+
   it("points pi.extensions at the exact compiled entry file (one entrypoint)", () => {
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf8"),
