@@ -13,7 +13,7 @@
 ## Tasks
 
 - [x] **T1** — Contract text, index, checksums, CHANGELOG. *(S2, S3)* · inline — `edb5e07`
-- [ ] **T2** — Owner approval of the v0.3 text. *(S1)* · human decision
+- [x] **T2** — Owner approval of the v0.3 text. *(S1)* · human decision — approved 2026-11-28 (L3)
 
 ## Log
 
@@ -24,3 +24,11 @@
 ### L2 — 2026-11-28 — proposal it accepts (verbatim)
 
 > ¿Querés que prepare la aclaración del contrato `runtime-dependency` (subida de versión + nota de migración) para que la revises?
+
+### L3 — 2026-11-28 — owner approval (verbatim)
+
+Asked: "¿Aprobás el texto de v0.3 del contrato tal como está (`contracts/runtime-dependency.md`)?"
+
+> yes continue
+
+Gates at approval: `typecheck` clean; `test` 924/924; `verify:style`, `verify:capability`, `verify-package-files`, `verify-packed-install` OK.

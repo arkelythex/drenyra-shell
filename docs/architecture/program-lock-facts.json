@@ -2,8 +2,8 @@
   "schemaVersion": "drenyra.program-lock-facts.v1",
   "participantCheckpoint": true,
   "authorityNotice": "Pi-local input; does not modify or promote the program master",
-  "headSha": "edb5e07f2380ff872a6cca46330479613aa0c623",
-  "candidateIdentity": "dirty-sha256:b4f7687c39fbdd0572101d59622f3de9c221653b8ed18da7b8ee7a8d0f1cf8b6",
+  "headSha": "933616695ea29182c5f6e2919abc9ebfef6fe1fe",
+  "candidateIdentity": "dirty-sha256:b646d9afaea96dfa20fe0d30d89a5e493790b56ca62ecf04dfb63ca5cc785a54",
   "packageVersion": "0.1.0",
   "contracts": {
     "consumed": [
@@ -62,9 +62,7 @@
     "schemaVersion": "drenyra.capability-manifest.v1",
     "digestSha256": "d91ec9005e4dc1d43ec44671f10bf62d004a4cc92ade8f6ae5fc08e348176fdd"
   },
-  "activeChanges": [
-    "runtime-dependency-contract-v0.3"
-  ],
+  "activeChanges": [],
   "snapshotRecord": {
     "evidenceScope": "historical",
     "evidenceSource": "docs/architecture/program-lock-facts.json#/tests (preserved verbatim; recorded 2026-09-09)",

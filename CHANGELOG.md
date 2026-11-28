@@ -9,7 +9,7 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
-### Changed — runtime-dependency contract v0.3 (awaiting owner approval)
+### Changed — runtime-dependency contract v0.3 (approved by the owner, 2026-11-28)
 
 - **Rule 3** names the bundled package as the primary install route and the
   postinstall as a repair path, matching the packed-install fix below.
