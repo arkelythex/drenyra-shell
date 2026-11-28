@@ -46,6 +46,7 @@ export const COMMAND_SCOPE_POLICY: Readonly<Record<string, CommandScopePolicy>> 
   "drenyra:context": PRE_SCOPE,
   "drenyra:models": PRE_SCOPE,
   "drenyra:preflight": PRE_SCOPE,
+  "drenyra:palette": PRE_SCOPE,
   "drenyra:mission": REQUIRES_SCOPE,
   "drenyra:continue": REQUIRES_SCOPE,
   "drenyra:resume": REQUIRES_SCOPE,
@@ -54,6 +55,8 @@ export const COMMAND_SCOPE_POLICY: Readonly<Record<string, CommandScopePolicy>> 
   "drenyra:evidence": REQUIRES_SCOPE,
   "drenyra:verify": REQUIRES_SCOPE,
   "drenyra:receipt": REQUIRES_SCOPE,
+  "drenyra:pending": REQUIRES_SCOPE,
+  "drenyra:checklist": REQUIRES_SCOPE,
 };
 
 /** Unknown commands default to requires-scope (fail closed, never a bypass). */
