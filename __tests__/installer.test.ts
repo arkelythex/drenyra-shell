@@ -20,6 +20,34 @@ function makeRoot(): string {
   return mkdtempSync(join(tmpdir(), "drenyra-shell-installer-"));
 }
 
+const VERIFIED = {
+  pinState: "released",
+  versionMatches: true,
+  checksumMatches: true,
+  verdict: "verified",
+  issues: [],
+} as const;
+
+const MISSING = {
+  pinState: "released",
+  versionMatches: false,
+  checksumMatches: false,
+  verdict: "missing",
+  issues: ["Pinned runtime drenyra-ai not found package-local"],
+} as const;
+
+/** Deps whose runtime is missing until `install` runs, then verifies. */
+function installThenVerify(onInstall: (source: string) => void = () => {}): InstallerDeps {
+  let installed = false;
+  return {
+    install: async (_root, source) => {
+      installed = true;
+      onInstall(source);
+    },
+    verify: async () => (installed ? { ...VERIFIED, issues: [] } : { ...MISSING, issues: [...MISSING.issues] }),
+  };
+}
+
 describe("decideInstall", () => {
   it("pending-release: nothing to install, notice names the pin", () => {
     const decision = decideInstall(createPin());
@@ -143,18 +171,9 @@ describe("runInstaller", () => {
       mkdirSync(join(root, "vendored"), { recursive: true });
       writeFileSync(join(root, "vendored", "drenyra-ai-0.8.0.tgz"), "fake-tgz");
       let receivedSource: string | undefined;
-      const deps: InstallerDeps = {
-        install: async (_root, source) => {
-          receivedSource = source;
-        },
-        verify: async () => ({
-          pinState: "released",
-          versionMatches: true,
-          checksumMatches: true,
-          verdict: "verified",
-          issues: [],
-        }),
-      };
+      const deps = installThenVerify((source) => {
+        receivedSource = source;
+      });
       const result = await runInstaller({ pin, packageRoot: root, deps });
       expect(result.exitCode).toBe(0);
       expect(receivedSource).toBe(
@@ -173,23 +192,53 @@ describe("runInstaller", () => {
         checksumSha256: "f".repeat(64),
       });
       let receivedSource: string | undefined;
-      const deps: InstallerDeps = {
-        install: async (_root, source) => {
-          receivedSource = source;
-        },
-        verify: async () => ({
-          pinState: "released",
-          versionMatches: true,
-          checksumMatches: true,
-          verdict: "verified",
-          issues: [],
-        }),
-      };
+      const deps = installThenVerify((source) => {
+        receivedSource = source;
+      });
       const result = await runInstaller({ pin, packageRoot: root, deps });
       expect(result.exitCode).toBe(0);
       expect(receivedSource).toBe(
         "https://github.com/arkelythex/drenyra-ai/releases/download/v0.8.0/drenyra-ai-0.8.0.tgz",
       );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("released + runtime already verified (bundled): exits 0 without reinstalling", async () => {
+    const root = makeRoot();
+    try {
+      const pin = createPin({ state: "released", checksumSha256: "a".repeat(64) });
+      let installs = 0;
+      const deps: InstallerDeps = {
+        install: async () => {
+          installs += 1;
+        },
+        verify: async () => ({ ...VERIFIED, issues: [] }),
+      };
+      const result = await runInstaller({ pin, packageRoot: root, deps });
+      expect(result.exitCode).toBe(0);
+      expect(installs).toBe(0);
+      expect(result.message).toBe(
+        "drenyra-shell: drenyra-ai@0.8.0 already present package-local and verified — nothing to install.",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("released + runtime fails verification: installs, then verifies again", async () => {
+    const root = makeRoot();
+    try {
+      const pin = createPin({ state: "released", checksumSha256: "a".repeat(64) });
+      let installs = 0;
+      const deps = installThenVerify(() => {
+        installs += 1;
+      });
+      const result = await runInstaller({ pin, packageRoot: root, deps });
+      expect(installs).toBe(1);
+      expect(result.exitCode).toBe(0);
+      expect(result.message).toContain("installed and verified");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
