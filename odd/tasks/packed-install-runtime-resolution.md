@@ -47,3 +47,10 @@
 ### L5 — 2026-11-28 — gates
 
 `typecheck` clean; `test` 924/924; `verify:style`, `verify:capability`, `sync-alert-mirror --check` OK; `verify-packed-install` OK (manifest, factory, postinstall, doctor, bundle identity); `refresh:lock-facts --check` current before the close commit.
+
+### L6 — 2026-11-28 — CI failure on PR #117, reopened and fixed under S3
+
+- CI `package` job: `Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'typebox' imported from …/node_modules/drenyra-shell/dist/extensions/register.js`, then `packed extension factory did not resolve under Node`.
+- Root cause: `typebox` is imported by shipped code but was only a devDependency. Before this feature the postinstall reinstall walked the package's devDependency tree and installed it as a side effect; T1 skips that reinstall. Locally the gate passed because `~/node_modules/typebox` sits above `TMPDIR=~/.tmp`, so Node resolved it up the tree.
+- Fix: `typebox` is a required `peerDependencies` entry with `"*"`, as Pi `docs/packages.md` asks for host-provided packages (Pi aliases `typebox` in its extension loader). npm installs required peers, so the bare-Node load works. A package-shape test pins it (RED observed). The gate now refuses to run when a `node_modules` sits above its temp dir.
+- Gates: `typecheck` clean; `test` 925/925; `TMPDIR=/tmp node scripts/verify-packed-install.mjs` OK (factory resolves); with the default `TMPDIR` the gate refuses with the masking message.

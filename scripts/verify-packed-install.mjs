@@ -59,6 +59,23 @@ const work = mkdtempSync(join(tmpdir(), "drenyra-shell-pack-"));
 const installDir = mkdtempSync(join(tmpdir(), "drenyra-shell-install-"));
 const failures = [];
 
+// Node resolves bare imports up the directory tree, so a node_modules above
+// the install dir (for example ~/node_modules when TMPDIR is under $HOME)
+// would satisfy a dependency the package forgot to declare. Refuse to run
+// rather than report a pass that a clean consumer would not get.
+for (let dir = dirname(installDir); ; dir = dirname(dir)) {
+  if (existsSync(join(dir, "node_modules"))) {
+    console.error(
+      `verify-packed-install: ${join(dir, "node_modules")} sits above the install dir and ` +
+        "would mask undeclared dependencies. Rerun with TMPDIR pointing outside it (for example TMPDIR=/tmp).",
+    );
+    rmSync(work, { recursive: true, force: true });
+    rmSync(installDir, { recursive: true, force: true });
+    process.exit(1);
+  }
+  if (dirname(dir) === dir) break;
+}
+
 try {
   console.log("pack: npm pack");
   execSync(`npm pack --pack-destination ${work}`, {

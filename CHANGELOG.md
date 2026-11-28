@@ -25,7 +25,13 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 - **Postinstall.** It now runs `doctor` first and leaves a verified runtime
   alone; it reinstalls only a missing or failing one.
 - **Gate.** `verify-packed-install` installs with `--ignore-scripts`, so it
-  proves the no-scripts path on every npm version.
+  proves the no-scripts path on every npm version. It refuses to run when a
+  `node_modules` above its temp dir could mask an undeclared dependency.
+- **`typebox` peer.** The compiled extension imports `typebox` at load, and it
+  used to arrive only as a side effect of the old postinstall reinstall. It is
+  now a required `peerDependencies` entry (`"*"`), as Pi's package docs ask for
+  host-provided packages: Pi maps it to its own copy, and a plain npm install
+  fetches it.
 - **Migration.** The package description no longer claims zero runtime
   dependencies: the pinned runtime is one, bundled. Pin bumps update the
   `dependencies` entry (`RELEASING.md` step 4). The `package-lock.json` alert
