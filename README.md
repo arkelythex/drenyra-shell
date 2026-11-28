@@ -405,6 +405,7 @@ Bootstrap, context, and read commands run **before** the scope is complete
 | `/drenyra:mode` | Report or switch the operation mode: `/drenyra:mode books` denies `bash`, `write`, `edit` and every unlisted tool; `/drenyra:mode open` restores the default |
 | `/drenyra:install` | Render the managed composition + pin asset under `~/.drenyra` |
 | `/drenyra:sync` | Synchronize the managed composition with the packaged version (idempotent) |
+| `/drenyra:palette` | Every command grouped by method phase; pick one to put it in the editor |
 
 Mission, receipt, evidence, and chain commands require a **complete canonical
 scope** and fail closed otherwise:
@@ -419,6 +420,14 @@ scope** and fail closed otherwise:
 | `/drenyra:verify` | Read-only integrity verify chain |
 | `/drenyra:reconcile` | Bank-vs-ledger reconciliation chain |
 | `/drenyra:close <approverId>` | Monthly-close chain with explicit approval |
+| `/drenyra:pending` | What waits on a human in this company and period, and the command that resolves it (read-only) |
+| `/drenyra:checklist` | The active mission's 13 EDA phases as a close checklist (read-only) |
+
+When the Pi host exposes `ctx.ui`, the pending count shows as a status entry
+and the checklist as a widget above the editor, refreshed after every agent
+run. `bun run bench:periods` measures the reconcile and verify chains against
+six fixture periods with known outcomes. See the
+[operator workspace](docs/operator-workspace.md).
 
 ---
 
@@ -476,6 +485,7 @@ documentation bug worth reporting.
 | [Intended usage](docs/intended-usage.md) | What this project is and is not |
 | [Architecture](docs/architecture.md) | Position in the ecosystem and component model |
 | [Codebase guide](docs/CODEBASE-GUIDE.md) | Repository map, layering, and where a change goes |
+| [Operator workspace](docs/operator-workspace.md) | Pending viewer, close checklist, palette, live widget, and the period bench |
 | [Trust model](docs/architecture/trust-model.md) | Authority boundaries and who may decide what |
 | [Capability conformance matrix](docs/architecture/capability-conformance-matrix.md) | Every capability's state, evidence and limitation |
 | [Contracts](contracts/README.md) | The frozen public surface |
