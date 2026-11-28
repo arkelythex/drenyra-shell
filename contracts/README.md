@@ -1,13 +1,13 @@
 # Drenyra Shell — Contracts
 
-> **Status: Shell-local contract surface frozen.** The package/runtime regime is frozen at v0.2 (renamed from Drenyra Pi to Drenyra Shell; naming-only, no schema/field changes), and the evidence, authority, receipt, and mission schema families remain frozen at v0.1, accurately recording their implemented Shell-local consumption and adaptation boundaries. They do not copy or redefine Dominion/Drenyra AI engine contracts.
+> **Status: Shell-local contract surface frozen.** The package/runtime regime is frozen: package-contract at v0.2 (renamed from Drenyra Pi to Drenyra Shell; naming-only, no schema/field changes) and runtime-dependency at v0.3 (the runtime is bundled with the package; see its migration notes), and the evidence, authority, receipt, and mission schema families remain frozen at v0.1, accurately recording their implemented Shell-local consumption and adaptation boundaries. They do not copy or redefine Dominion/Drenyra AI engine contracts.
 
 ## Contract index
 
 | Contract family | Shell-local version | Status | Boundary governed |
 | --- | --- | --- | --- |
 | [package-contract](package-contract.md) | 0.2 | Frozen | Install surface and provided capabilities |
-| [runtime-dependency](runtime-dependency.md) | 0.2 | Frozen | Exact, verified, package-local Drenyra AI runtime |
+| [runtime-dependency](runtime-dependency.md) | 0.3 | Frozen | Exact, verified, package-local Drenyra AI runtime, bundled with the package |
 | [`evidence/`](evidence/) | 0.1 (`schemaVersion: 1`) | Frozen | Shell persistence and validation of evidence nodes, edges, and mission graphs |
 | [`authority/`](authority/) | 0.1 (`schemaVersion: 1` where enveloped) | Frozen | Shell validation of canonical scope and authorization records |
 | [`receipts/`](receipts/) | 0.1 (`drenyra.receipt-binding.v1`; engine protocol `1.0`) | Frozen | Shell receipt binding, trusted-key registry, and validation of consumed signed receipts |

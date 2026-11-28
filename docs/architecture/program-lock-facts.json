@@ -2,8 +2,8 @@
   "schemaVersion": "drenyra.program-lock-facts.v1",
   "participantCheckpoint": true,
   "authorityNotice": "Pi-local input; does not modify or promote the program master",
-  "headSha": "9fd41bb4dccbcde4c8b70639a74dbbcb141a9265",
-  "candidateIdentity": "dirty-sha256:81e5114cbef16f5adfbad444ac56dad43ab64470a678bbbeefcb28062823a7d1",
+  "headSha": "6ea118a2dcd731d74b8d3d73a308ae124788baa7",
+  "candidateIdentity": "dirty-sha256:f61e095f1682670a651eca6e8f98914b2ff39bfc19b731d30e2375988eb239c7",
   "packageVersion": "0.1.0",
   "contracts": {
     "consumed": [
@@ -54,7 +54,7 @@
     "pinEntrySha256": "a40ba4c79024d95d46ef26b1586d2f76a0dbe88b1e16185881634268edb92f65",
     "contentManifest": {
       "path": "contracts/SHA256SUMS.json",
-      "sha256": "47f1f773477b7d8b84fb64627c34a6a2f70655c2e097657abe184ed09d378617"
+      "sha256": "226f60f525db00189e8a525566ac25cf3ce86cf067aee0a9aa3c43612bb9179f"
     }
   },
   "capabilityStates": {

@@ -9,6 +9,22 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Changed — runtime-dependency contract v0.3 (approved by the owner, 2026-11-28)
+
+- **Rule 3** names the bundled package as the primary install route and the
+  postinstall as a repair path, matching the packed-install fix below.
+- **Rule 5** states where verification happens: at release
+  (`verify-packed-install`), on use (`doctor` at activation, `/drenyra:doctor`,
+  pre-flight), and on install only when install scripts run. It records that
+  `doctor` checksums the entry artifact, not every file.
+- **Rule 2** shows `node_modules/drenyra-ai`, the path `runtime/resolve.ts`
+  already uses; the old `runtime/` tree was stale.
+- Guarantees unchanged: exact pin, package-local, never `PATH`,
+  checksum-verified, fail closed. `contracts/SHA256SUMS.json` updated through
+  `verify-package-files --update`. The program lock facts still record the
+  program-level `runtime-dependency@0.1` consumed contract; that program
+  master version is outside this change.
+
 ### Fixed — the packed package installs with scripts blocked
 
 - **Root cause.** npm 12 blocks install scripts by default (`allowScripts`),

@@ -10,7 +10,7 @@
     "assets/schemas/evidence/node.schema.json": "d67423b8f7d0316b66195c0fac7f1d230b87b69c229686910d03760ead8820ca",
     "assets/schemas/scope/authority-mode.schema.json": "dd8aa4f8eaf897284799373e7a432e64918e54b32054109e9bd59a17c02e25cf",
     "assets/schemas/scope/scope-binding.schema.json": "51358ec08be18079d2e534043f1ff44cb5e3f150261005368de2f70b53ecb5d7",
-    "contracts/README.md": "288e6452acfec2923f94dfb905489437519e7ae0de008f3d18a720a44841404f",
+    "contracts/README.md": "224c475194596dae06498c66d651fcf735c19696a0e62414a85f376ef58dda8e",
     "contracts/authority/authority-mode.schema.json": "dd8aa4f8eaf897284799373e7a432e64918e54b32054109e9bd59a17c02e25cf",
     "contracts/authority/authorization-record.schema.json": "d12f584e2bb4512e497f76d741e30f9ef998fa46eec9e8578f9f91674d2d0687",
     "contracts/authority/scope-binding.schema.json": "51358ec08be18079d2e534043f1ff44cb5e3f150261005368de2f70b53ecb5d7",
@@ -28,7 +28,7 @@
     "contracts/receipts/signed-receipt.schema.json": "c1689aa9e7a5e5ea3a2212ad20c6f1f2e0416ffea6d8b79bfcb8972f4c92c8c7",
     "contracts/receipts/signing-key-info.schema.json": "3266edb9077de6c15f268399da3c15c1c6b09f3e65615ab5e3d3edf21d1d5e44",
     "contracts/receipts/trusted-key-registry.schema.json": "330c16593b52912d1cf23111a47522693fbd5e888bf89cd1ebfc94363278d418",
-    "contracts/runtime-dependency.md": "3eacb965f48b57510846b71ce5116c624566f28d72eab6efb448ab273247f1aa",
+    "contracts/runtime-dependency.md": "f3ed13570afe62faea2ad5fe8d9255d2638095de01f7436b3ae289659606422a",
     "vendored/drenyra-ai-0.8.0.tgz": "e80ab35c2e9642c73b7bf450ecf48dc5cd65858f59feea9175293ea14a77d546"
   }
 }
