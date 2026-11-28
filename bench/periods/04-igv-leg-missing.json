@@ -1,0 +1,35 @@
+{
+  "name": "04-igv-leg-missing",
+  "description": "A sale was booked without its 18% IGV leg: debit S/ 1,180.00, credit only S/ 1,000.00. The bank agrees with the cash leg, so the ledger equation is the control that fires.",
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "VTA-004",
+          "debitCents": 118000,
+          "creditCents": 0
+        },
+        {
+          "account": "7011",
+          "reference": "VTA-004",
+          "debitCents": 0,
+          "creditCents": 100000
+        }
+      ],
+      "bank": [
+        {
+          "reference": "VTA-004",
+          "amountCents": 118000
+        }
+      ]
+    },
+    "expected": {
+      "verdict": "issues",
+      "failedChecks": [
+        "ledger-equations"
+      ]
+    }
+  }
+}

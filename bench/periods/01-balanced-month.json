@@ -1,0 +1,77 @@
+{
+  "name": "01-balanced-month",
+  "description": "Sales deposit and supplier transfer, both booked and on the statement. Nothing to reconcile.",
+  "reconcile": {
+    "manifest": {
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "TRF-002",
+          "amountCents": -59000
+        }
+      ],
+      "ledger": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "TRF-002",
+          "amountCents": -59000
+        }
+      ]
+    },
+    "expected": {
+      "references": [],
+      "totalDifferenceCents": "0"
+    }
+  },
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "DEP-001",
+          "debitCents": 118000,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-001",
+          "debitCents": 0,
+          "creditCents": 118000
+        },
+        {
+          "account": "4212",
+          "reference": "TRF-002",
+          "debitCents": 59000,
+          "creditCents": 0
+        },
+        {
+          "account": "1041",
+          "reference": "TRF-002",
+          "debitCents": 0,
+          "creditCents": 59000
+        }
+      ],
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "TRF-002",
+          "amountCents": -59000
+        }
+      ]
+    },
+    "expected": {
+      "verdict": "verified",
+      "failedChecks": []
+    }
+  }
+}

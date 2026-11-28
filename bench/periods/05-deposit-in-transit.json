@@ -1,0 +1,73 @@
+{
+  "name": "05-deposit-in-transit",
+  "description": "A deposit booked on the last day of the month has not reached the statement yet. Both chains must flag it instead of assuming it will clear.",
+  "reconcile": {
+    "manifest": {
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        }
+      ],
+      "ledger": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "DEP-009",
+          "amountCents": 35400
+        }
+      ]
+    },
+    "expected": {
+      "references": [
+        "DEP-009"
+      ],
+      "totalDifferenceCents": "-35400"
+    }
+  },
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "DEP-001",
+          "debitCents": 118000,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-001",
+          "debitCents": 0,
+          "creditCents": 118000
+        },
+        {
+          "account": "1041",
+          "reference": "DEP-009",
+          "debitCents": 35400,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-009",
+          "debitCents": 0,
+          "creditCents": 35400
+        }
+      ],
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        }
+      ]
+    },
+    "expected": {
+      "verdict": "issues",
+      "failedChecks": [
+        "reconciliation-correctness"
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "06-float-money-rejected",
+  "description": "An import sent S/ 1,180.50 as the float 1180.5 instead of integer cents. Both chains must reject it at the boundary (AGENTS.md rule 4).",
+  "reconcile": {
+    "manifest": {
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 1180.5
+        }
+      ],
+      "ledger": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118050
+        }
+      ]
+    },
+    "expected": {
+      "rejectedWith": "float money rejected at the manifest boundary"
+    }
+  },
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "DEP-001",
+          "debitCents": 1180.5,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-001",
+          "debitCents": 0,
+          "creditCents": 1180.5
+        }
+      ],
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118050
+        }
+      ]
+    },
+    "expected": {
+      "rejectedWith": "float money rejected at the manifest boundary"
+    }
+  }
+}

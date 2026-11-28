@@ -19,6 +19,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["lib", "chains", "runtime", "extensions", "__tests__", "index.ts", "vitest.config.ts", "scripts/eval-controls.ts"],
+  "include": ["lib", "chains", "runtime", "extensions", "__tests__", "index.ts", "vitest.config.ts", "scripts/eval-controls.ts", "scripts/bench-periods.ts"],
   "exclude": ["node_modules", "dist", "coverage"]
 }

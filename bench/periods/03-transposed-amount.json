@@ -1,0 +1,57 @@
+{
+  "name": "03-transposed-amount",
+  "description": "A S/ 1,180.00 deposit was keyed as S/ 118.00. The journal still balances, so only reconciliation can catch it.",
+  "reconcile": {
+    "manifest": {
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        }
+      ],
+      "ledger": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 11800
+        }
+      ]
+    },
+    "expected": {
+      "references": [
+        "DEP-001"
+      ],
+      "totalDifferenceCents": "106200"
+    }
+  },
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "DEP-001",
+          "debitCents": 11800,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-001",
+          "debitCents": 0,
+          "creditCents": 11800
+        }
+      ],
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        }
+      ]
+    },
+    "expected": {
+      "verdict": "issues",
+      "failedChecks": [
+        "reconciliation-correctness"
+      ]
+    }
+  }
+}
