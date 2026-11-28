@@ -3,12 +3,15 @@
  *
  * Proves the PUBLISHED artifact works, not just the source tree:
  *   1. npm pack → produces the .tgz exactly as npm would publish it
- *   2. npm installs the .tgz into a clean temp dir (postinstall included)
+ *   2. npm installs the .tgz into a clean temp dir with install scripts
+ *      ignored (npm 12 and Pi block them by default); the pinned runtime must
+ *      arrive bundled, not through the postinstall
  *   3. the installed package.json carries the pi manifest with the extension
  *      entrypoint pointing at ./dist/extensions
  *   4. the installed extension factory resolves under plain Node and
  *      default-exports a function
- *   5. the installed postinstall target exists (postinstall ran without error)
+ *   5. the installed postinstall artifact runs cleanly under Node and finds
+ *      the bundled runtime already verified
  *
  * This is the test that catches "source works, packaged artifact broken"
  * regressions (missing files, wrong manifest wiring, unresolved imports).
@@ -55,10 +58,14 @@ try {
     stdio: "inherit",
   });
 
-  console.log("install: npm install --no-save the tgz into a clean dir");
+  // --ignore-scripts on purpose: npm 12 blocks install scripts by default and
+  // Pi installs packages through npm, so the extension must load with the
+  // postinstall never run. The bundled runtime (bundleDependencies) is what
+  // makes that work; check (c) still runs the postinstall artifact directly.
+  console.log("install: npm install --no-save --ignore-scripts the tgz into a clean dir");
   try {
     execSync(
-      `npm install --no-save --no-package-lock --prefix ${installDir} ${join(work, tgzName)}`,
+      `npm install --no-save --no-package-lock --ignore-scripts --prefix ${installDir} ${join(work, tgzName)}`,
       { cwd: root, stdio: "pipe" },
     );
   } catch (error) {

@@ -1,7 +1,7 @@
 {
   "name": "drenyra-shell",
   "version": "0.1.0",
-  "description": "Shell-native Accounting Operations Harness — consumes a pinned, verified, package-local Drenyra AI runtime. Zero runtime dependencies.",
+  "description": "Shell-native Accounting Operations Harness — consumes a pinned, verified, package-local Drenyra AI runtime, bundled with the package. No other runtime dependencies.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -62,12 +62,16 @@
       "optional": true
     }
   },
-  "dependencies": {},
+  "dependencies": {
+    "drenyra-ai": "file:./vendored/drenyra-ai-0.8.0.tgz"
+  },
+  "bundleDependencies": [
+    "drenyra-ai"
+  ],
   "devDependencies": {
     "@types/node": "^26.1.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
-    "drenyra-ai": "file:./vendored/drenyra-ai-0.8.0.tgz",
     "typebox": "^1.3.14",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
