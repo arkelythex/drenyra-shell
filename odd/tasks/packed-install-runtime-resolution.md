@@ -15,9 +15,9 @@
 
 ## Tasks
 
-- [ ] **T1** — Installer skips a reinstall when the runtime verifies; RED then GREEN. *(S4)* · inline
-- [ ] **T2** — Bundle the runtime, verifier with `--ignore-scripts`, lock and mirror. *(S2, S3)* · inline
-- [ ] **T3** — Docs, CHANGELOG, independent verification, lock facts. *(S5)* · inline + verifier
+- [x] **T1** — Installer skips a reinstall when the runtime verifies; RED then GREEN. *(S4)* · inline — `7a758b4`
+- [x] **T2** — Bundle the runtime, verifier with `--ignore-scripts`, lock and mirror. *(S2, S3)* · inline — `4f4848e`
+- [x] **T3** — Docs, CHANGELOG, independent verification, its corrections and probes, lock facts. *(S5)* · inline + verifier — see the close commits
 
 ## Log
 
@@ -34,3 +34,16 @@
 - `npm install` of the packed tarball (npm 12.2.3, Node 26.13.1): `npm warn install-scripts 1 package had install scripts blocked because they are not covered by allowScripts: drenyra-shell@0.1.0 (postinstall: …)`. Without `--prefix` and with an open stdin, the install hangs.
 - Pi 1.1.0 installs packages with `npm install <specs> --prefix <root>` (`core/package-manager.js`), so `pi install npm:drenyra-shell` hits the same block.
 - Trial: with `bundleDependencies` the tarball carries `node_modules/drenyra-ai` plus its 20 transitive packages (ajv, pg, …). `npm install --ignore-scripts` of that tarball: extension factory `function`, `doctor` `verified []`.
+
+### L4 — 2026-11-28 — independent verification (verdict per S#)
+
+- S1–S4 pass. Reproduced the baseline failure at `65aeeb3`; with the change, factory `function` and doctor `verified []` under npm 12 defaults and `--ignore-scripts`. Tamper of the entry artifact → `checksum-mismatch`. With scripts approved (`npm install-scripts approve drenyra-shell` + `npm rebuild`) the postinstall prints "already present package-local and verified".
+- S5 partial → corrected in one batch: `.github/workflows/ci.yml` comment, `specs/release-readiness/spec.md` REQ-REL-005 (field path `#/dependencies/drenyra-ai`), `__tests__/extension.test.ts` comment, `docs/architecture/rda-adapter-boundary-audit.md` wording. Recheck: `grep devDependency` over those files → 0.
+- Probes adopted: a package-shape test (`dependencies` = vendored tarball, `bundleDependencies` = `["drenyra-ai"]`, no devDependency; fails on the baseline manifest), and two `verify-packed-install` checks: doctor on the installed package must return `verified`, and the bundled runtime must be byte-identical to the vendored tarball (695 files). This closes the advisory that the bundle came from the packer's `node_modules` unchecked.
+- Not verified: a successful online repair by the postinstall after a tamper (offline it fails closed with `ENOTCACHED`; pre-existing network need).
+- Open human decision (AGENTS rule 6): `contracts/runtime-dependency.md` rule 3 names the installer + postinstall as the install route and rule 5 promises "verification on install". The runtime now arrives bundled and is verified by doctor at use, not at install, when scripts are blocked. The contract was not edited; clarifying it needs a version bump and the owner's approval.
+- Advisory kept: doctor hashes only the entry artifact (pre-existing). A tamper elsewhere in an already-installed runtime is not detected at runtime; the packed-install gate now proves the shipped bytes.
+
+### L5 — 2026-11-28 — gates
+
+`typecheck` clean; `test` 924/924; `verify:style`, `verify:capability`, `sync-alert-mirror --check` OK; `verify-packed-install` OK (manifest, factory, postinstall, doctor, bundle identity); `refresh:lock-facts --check` current before the close commit.
