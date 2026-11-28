@@ -9,6 +9,26 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Added — operator workspace and period bench
+
+- **`/drenyra:pending`** lists every open mission in the bound company and
+  period with its status, phase, unresolved blockers, and the existing command
+  that resolves its wait. Read-only; requires a complete scope.
+- **`/drenyra:checklist`** shows the active mission's 13 EDA phases as a close
+  checklist. Read-only; requires a complete scope.
+- **`/drenyra:palette`** groups every command by method phase and puts the
+  chosen one in the editor (pre-scope).
+- **Live workspace.** With `ctx.ui`, the pending count renders as a status
+  entry and the checklist as a widget, refreshed on `session_start` and
+  `agent_end`. Missing UI, scope, or a corrupt store never throws.
+- **`bun run bench:periods`** runs six fixture periods through the reconcile
+  and verify parsers and checks, reports pass/fail, ms, and a score in basis
+  points, and exits 1 on a wrong outcome.
+- Terminal states for the pending view come from the kernel: `REJECTED` is
+  pending (it can move to `REVISION_REQUESTED`). The active-mission lookup used
+  by `/drenyra:status` and `/drenyra:checklist` still treats `REJECTED` as
+  terminal; that divergence predates this change and is tracked as a follow-up.
+
 ### Security — a Dependabot alert source for the installed tree
 
 - **Root cause.** GitHub's dependency graph cannot read `bun.lock`, and this

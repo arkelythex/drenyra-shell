@@ -29,12 +29,16 @@
           "lib/routing/direct-port.ts",
           "lib/routing/types.ts",
           "lib/routing/executor.ts",
-          "lib/routing/preflight.ts"
+          "lib/routing/preflight.ts",
+          "extensions/operator-workspace.ts",
+          "lib/operator-workspace.ts"
         ],
         "tests": [
           "__tests__/extension.test.ts",
           "__tests__/routing/direct-port.test.ts",
-          "__tests__/routing/executor.test.ts"
+          "__tests__/routing/executor.test.ts",
+          "__tests__/extension-operator-workspace.test.ts",
+          "__tests__/operator-workspace.test.ts"
         ],
         "note": "verificationLevel: lib/routing/direct-port.ts = unit-or-contract-tested (wired into /drenyra:status route; not validated-end-to-end). The routing adapter's `delegated` modality has no production port yet — an explicit, tracked follow-up (REQ-ROUTE-005), not silently omitted; `durable` has a production port (lib/mission-commands.ts createDurableMissionRoutingPort) but is not wired into /drenyra:status."
       },
@@ -112,7 +116,8 @@
           "chains/verify.ts",
           "chains/evidence.ts",
           "lib/accounting-semantics.ts",
-          "lib/evidence-projection.ts"
+          "lib/evidence-projection.ts",
+          "lib/period-bench.ts"
         ],
         "tests": [
           "chains/__tests__/monthly-close-flow.test.ts",
@@ -122,7 +127,8 @@
           "chains/__tests__/verify.test.ts",
           "chains/__tests__/evidence.test.ts",
           "__tests__/accounting-semantics.test.ts",
-          "__tests__/evidence-projection.test.ts"
+          "__tests__/evidence-projection.test.ts",
+          "__tests__/period-bench.test.ts"
         ],
         "note": "verificationLevel: chains/reconcile.ts = unit-or-contract-tested (chains/__tests__/reconcile.test.ts); verificationLevel: chains/verify.ts = unit-or-contract-tested (chains/__tests__/verify.test.ts); verificationLevel: chains/evidence.ts = unit-or-contract-tested (chains/__tests__/evidence.test.ts); verificationLevel: lib/accounting-semantics.ts = unit-or-contract-tested (__tests__/accounting-semantics.test.ts); verificationLevel: lib/evidence-projection.ts = unit-or-contract-tested (__tests__/evidence-projection.test.ts); verificationLevel: chains/monthly-close.ts RECONCILE phase = unit-or-contract-tested (chains/__tests__/monthly-close.test.ts exercises runReconcilePhase in isolation; chains/__tests__/monthly-close-reconcile-flow.test.ts is a multi-chain in-process integration test driving sources -> real reconciliation -> evidence -> proposal -> approval (incl. the R2-gate fail-closed negative case) -> execution -> close -> verify over the real MissionRuntime/ApprovalGate/receipts stack). These in-process tests do not establish operational end-to-end validation."
       },
