@@ -63,6 +63,7 @@ import { showStartupPanel, type StartupPanelDeps } from "./startup-panel.js";
 import { registerFiscalGuard } from "./fiscal-guard.js";
 import { registerJournalTools } from "./journal-tools.js";
 import { registerOperationMode } from "./operation-mode.js";
+import { registerOperatorWorkspace } from "./operator-workspace.js";
 import {
   renderContinueResult,
   renderMissionStarted,
@@ -236,6 +237,9 @@ export const drenyraShellExtension = {
     "/drenyra:sync",
     "/drenyra:persona",
     "/drenyra:mode",
+    "/drenyra:pending",
+    "/drenyra:checklist",
+    "/drenyra:palette",
   ] as const,
   runtime: {
     package: DEFAULT_PIN.package,
@@ -1598,6 +1602,11 @@ export function registerDrenyraShellExtension(
   registerFiscalGuard(pi);
   registerOperationMode(pi);
   registerJournalTools(pi, { contextStore });
+  registerOperatorWorkspace(pi, {
+    scopeGuard,
+    storesRoot,
+    stringifyMachine: stringifyMachineOutput,
+  });
 }
 
 /**

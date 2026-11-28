@@ -179,6 +179,9 @@ describe("drenyraShellExtension descriptor", () => {
       "/drenyra:sync",
       "/drenyra:persona",
       "/drenyra:mode",
+      "/drenyra:pending",
+      "/drenyra:checklist",
+      "/drenyra:palette",
     ]);
     expect(drenyraShellExtension.runtime.package).toBe("drenyra-ai");
     expect(drenyraShellExtension.runtime.version).toBe("0.8.0");
@@ -212,6 +215,9 @@ describe("registerDrenyraShellExtension", () => {
       "drenyra:sync",
       "drenyra:persona",
       "drenyra:mode",
+      "drenyra:pending",
+      "drenyra:checklist",
+      "drenyra:palette",
     ]);
     for (const command of registered) {
       expect(command.description.length).toBeGreaterThan(0);
@@ -374,7 +380,7 @@ describe("selector-change isolation at protected command handlers", () => {
 });
 
 describe("T-S4B-004 complete command surface (REQ-CMD-001/002; SC-CMD-001)", () => {
-  it("registers the 15 intended commands plus company, context, install and sync (20 commands)", () => {
+  it("registers the intended commands plus setup, mode, and the operator workspace (24 commands)", () => {
     const { pi, registered } = makeMockPi();
     registerDrenyraShellExtension(pi);
     const names = registered.map((c) => c.name);
@@ -383,9 +389,9 @@ describe("T-S4B-004 complete command surface (REQ-CMD-001/002; SC-CMD-001)", () 
     }
     expect(names).toContain("drenyra:company");
     expect(names).toContain("drenyra:context");
-    expect(registered).toHaveLength(21);
+    expect(registered).toHaveLength(24);
     // Descriptor mirrors the registered surface (SC-CMD-001 conformance).
-    expect(drenyraShellExtension.commands).toHaveLength(21);
+    expect(drenyraShellExtension.commands).toHaveLength(24);
     expect(drenyraShellExtension.provides).toHaveLength(14);
   });
 
