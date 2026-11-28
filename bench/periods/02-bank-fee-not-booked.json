@@ -1,0 +1,65 @@
+{
+  "name": "02-bank-fee-not-booked",
+  "description": "The bank charged a S/ 25.00 maintenance fee that nobody booked. Reconcile must surface it; verify must refuse the reconciliation.",
+  "reconcile": {
+    "manifest": {
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "COM-003",
+          "amountCents": -2500
+        }
+      ],
+      "ledger": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        }
+      ]
+    },
+    "expected": {
+      "references": [
+        "COM-003"
+      ],
+      "totalDifferenceCents": "-2500"
+    }
+  },
+  "verify": {
+    "manifest": {
+      "bankAccount": "1041",
+      "ledger": [
+        {
+          "account": "1041",
+          "reference": "DEP-001",
+          "debitCents": 118000,
+          "creditCents": 0
+        },
+        {
+          "account": "1212",
+          "reference": "DEP-001",
+          "debitCents": 0,
+          "creditCents": 118000
+        }
+      ],
+      "bank": [
+        {
+          "reference": "DEP-001",
+          "amountCents": 118000
+        },
+        {
+          "reference": "COM-003",
+          "amountCents": -2500
+        }
+      ]
+    },
+    "expected": {
+      "verdict": "issues",
+      "failedChecks": [
+        "reconciliation-correctness"
+      ]
+    }
+  }
+}

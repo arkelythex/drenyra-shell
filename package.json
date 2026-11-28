@@ -51,6 +51,7 @@
     "prepublishOnly": "bun run typecheck && bun run verify:package && node scripts/verify-packed-install.mjs",
     "refresh:lock-facts": "node scripts/refresh-program-lock-facts.mjs",
     "eval:controls": "bun scripts/eval-controls.ts",
+    "bench:periods": "bun scripts/bench-periods.ts",
     "deps:mirror": "node scripts/sync-alert-mirror.mjs"
   },
   "peerDependencies": {
