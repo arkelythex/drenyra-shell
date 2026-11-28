@@ -2,8 +2,8 @@
   "schemaVersion": "drenyra.program-lock-facts.v1",
   "participantCheckpoint": true,
   "authorityNotice": "Pi-local input; does not modify or promote the program master",
-  "headSha": "a8052276ebb3e191091b6bf0165ff14545c003b4",
-  "candidateIdentity": "dirty-sha256:224abe307cdca169647554036d20b33209f6a380f056fc0750ff96b12e88eb5e",
+  "headSha": "9fd41bb4dccbcde4c8b70639a74dbbcb141a9265",
+  "candidateIdentity": "dirty-sha256:81e5114cbef16f5adfbad444ac56dad43ab64470a678bbbeefcb28062823a7d1",
   "packageVersion": "0.1.0",
   "contracts": {
     "consumed": [

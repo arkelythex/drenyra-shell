@@ -9,6 +9,35 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Fixed — the packed package installs with scripts blocked
+
+- **Root cause.** npm 12 blocks install scripts by default (`allowScripts`),
+  and Pi installs packages through `npm install … --prefix`. The postinstall
+  that placed `drenyra-ai` never ran, `dist/` imports the runtime at load, and
+  the installed extension failed with `ERR_MODULE_NOT_FOUND: Cannot find
+  package 'drenyra-ai'`. `verify-packed-install` failed on `main` too.
+- **Fix.** `drenyra-ai` moves from `devDependencies` to `dependencies` (still
+  `file:./vendored/drenyra-ai-<v>.tgz`) and is listed in `bundleDependencies`.
+  The packed tarball carries the runtime and its transitive packages, which
+  install at `<package>/node_modules/drenyra-ai`: the package-local path
+  `runtime/resolve.ts` already consults. `doctor` still verifies version and
+  entry-artifact checksum and fails closed.
+- **Postinstall.** It now runs `doctor` first and leaves a verified runtime
+  alone; it reinstalls only a missing or failing one.
+- **Gate.** `verify-packed-install` installs with `--ignore-scripts`, so it
+  proves the no-scripts path on every npm version. It refuses to run when a
+  `node_modules` above its temp dir could mask an undeclared dependency.
+- **`typebox` peer.** The compiled extension imports `typebox` at load, and it
+  used to arrive only as a side effect of the old postinstall reinstall. It is
+  now a required `peerDependencies` entry (`"*"`), as Pi's package docs ask for
+  host-provided packages: Pi maps it to its own copy, and a plain npm install
+  fetches it.
+- **Migration.** The package description no longer claims zero runtime
+  dependencies: the pinned runtime is one, bundled. Pin bumps update the
+  `dependencies` entry (`RELEASING.md` step 4). The `package-lock.json` alert
+  mirror now lists the runtime and its transitive packages as production
+  dependencies, so Dependabot treats their advisories as shipped.
+
 ### Added — operator workspace and period bench
 
 - **`/drenyra:pending`** lists every open mission in the bound company and

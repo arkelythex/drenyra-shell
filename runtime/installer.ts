@@ -88,9 +88,11 @@ function runNpmInstall(packageRoot: string, installUrl: string): Promise<void> {
       // entirely; the pinned runtime's own integrity is proved separately by
       // doctor(), which fails closed.
       //
-      // Do NOT add --omit=dev: the pinned runtime is declared in
-      // devDependencies, so omitting dev deps drops the very package this
-      // install exists to place, and doctor then correctly reports it missing.
+      // Do NOT add --omit=dev: npm reads this package's manifest here, and
+      // omitting dev deps would drop the toolchain it still declares. The
+      // pinned runtime itself is a bundled dependency since
+      // packed-install-runtime-resolution, so this repair path only runs
+      // when the bundled copy is missing or fails verification.
       [
         "install",
         "--no-save",
@@ -145,6 +147,20 @@ export async function runInstaller(options: {
 
   const install = deps.install ?? runNpmInstall;
   const verify = deps.verify ?? defaultVerify;
+
+  // The packed package bundles the pinned runtime (bundleDependencies), so an
+  // install with scripts blocked already has it package-local. When it
+  // verifies, a reinstall would only rewrite the same verified bytes; the
+  // postinstall stays the repair path for a missing or failing runtime.
+  const existing = await verify(packageRoot, pin);
+  if (existing.verdict === "verified") {
+    return {
+      exitCode: 0,
+      message:
+        `drenyra-shell: ${decision.packageName}@${decision.version} already present ` +
+        "package-local and verified — nothing to install.",
+    };
+  }
 
   const vendoredPath = join(packageRoot, vendoredTarballFor(pin));
   const installSource =
