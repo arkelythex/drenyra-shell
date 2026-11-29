@@ -9,6 +9,14 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Fixed — continue after the kernel approves an EDA mission
+
+- `/drenyra:continue` on a mission the kernel moved to `APPROVED` failed with
+  `INVALID_TRANSITION: APPROVED -> AWAITING_APPROVAL`: the approve step was
+  still in progress, so Pi proposed the approval again. It now records the
+  approve phase as done (the kernel already decided it) and continues phase by
+  phase to `COMPLETED` through the kernel's `APPROVED -> COMPLETED` edge.
+
 ### Fixed — the live workspace refreshes after commands
 
 - Checked in a real Pi 1.6.0 session (RPC mode): the status entry and the
