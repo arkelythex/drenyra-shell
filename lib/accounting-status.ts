@@ -351,6 +351,11 @@ export function derivePreparedStep(
   if (snapshot.status === AccountingMissionStatus.UNKNOWN) {
     return null;
   }
+  // A rejected (or half-revised) mission has no runnable phase: only
+  // /drenyra:revise moves it on, through the kernel (mission-revision S3).
+  if (awaitsRevision(snapshot.status)) {
+    return null;
+  }
   const phase = nextPendingPhase(snapshot);
   if (phase === null) {
     return null;
@@ -376,6 +381,18 @@ export function derivePreparedStep(
     scopeHash: scopeHash ?? "",
     disposition,
   };
+}
+
+/**
+ * True for the kernel states that leave a mission waiting on a revision:
+ * REJECTED (the kernel allows REJECTED -> REVISION_REQUESTED -> QUEUED) and an
+ * interrupted REVISION_REQUESTED. Neither is terminal in the kernel.
+ */
+export function awaitsRevision(status: AccountingMissionStatus): boolean {
+  return (
+    status === AccountingMissionStatus.REJECTED ||
+    status === AccountingMissionStatus.REVISION_REQUESTED
+  );
 }
 
 /** The next authorized action (REQ-MISS-003; design §9). */
@@ -702,7 +719,13 @@ export async function buildAccountingStatus(
       waitReason: wait ?? undefined,
       preparedStep,
     };
-    nextAuthorizedAction = nextAuthorizedActionFor(preparedStep, wait);
+    nextAuthorizedAction = awaitsRevision(mission.status)
+      ? {
+          actionFamily: ACTION_FAMILY.PREPARE_CANDIDATE,
+          requiredMode: requiredModeFor(ACTION_FAMILY.PREPARE_CANDIDATE),
+          reason: `mission was ${mission.status} — revise it with /drenyra:revise ${mission.id}`,
+        }
+      : nextAuthorizedActionFor(preparedStep, wait);
   }
 
   const anomalies =

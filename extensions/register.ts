@@ -228,6 +228,7 @@ export const drenyraShellExtension = {
     "/drenyra:close",
     "/drenyra:mission",
     "/drenyra:continue",
+    "/drenyra:revise",
     "/drenyra:resume",
     "/drenyra:receipt",
     "/drenyra:evidence",
@@ -1089,6 +1090,76 @@ export function registerDrenyraShellExtension(
         }
       }
     
+      /** Print one fail-closed /drenyra:revise refusal: summary plus machine JSON. */
+      function printReviseRefusal(missionId: string | null, error: string): void {
+        console.log(`drenyra:revise: ${error}`);
+        console.log(
+          JSON.stringify(
+            { command: "revise", missionId, revised: false, error },
+            null,
+            2,
+          ),
+        );
+      }
+
+      async function reviseHandler(args: string, _ctx: PiCommandContext): Promise<void> {
+        const missionId = args.trim();
+        const outcome = scopeGuard.evaluate("drenyra:revise");
+        if (!outcome.ok) {
+          console.log(`drenyra:revise: ${outcome.error}`);
+          return;
+        }
+        const binding = outcome.binding;
+        if (binding === undefined) {
+          console.log(
+            "drenyra:revise: canonical scope present but invalid — re-bind via /drenyra:scope",
+          );
+          return;
+        }
+        if (missionId.length === 0) {
+          printReviseRefusal(
+            null,
+            "usage — /drenyra:revise <mission-id> (the id of a REJECTED mission); nothing written",
+          );
+          return;
+        }
+        try {
+          // Pi proposes REJECTED -> REVISION_REQUESTED -> QUEUED; the kernel
+          // validates each edge. No receipt: a revise is a non-fiscal lifecycle
+          // step, like /drenyra:continue.
+          const coordinator = new EdaMissionCoordinator(binding, { storesRoot });
+          const result = await coordinator.revise(missionId);
+          const mission = result.mission;
+          console.log(
+            `drenyra:revise: mission ${mission.id} revised — ${result.previousStatus} -> ` +
+              `${mission.status} (version ${mission.version}); resumes at ${mission.currentStep} ` +
+              `with /drenyra:continue ${mission.id}`,
+          );
+          console.log(
+            JSON.stringify(
+              {
+                command: "revise",
+                missionId: mission.id,
+                revised: true,
+                previousStatus: result.previousStatus,
+                status: mission.status,
+                version: mission.version,
+                currentStep: mission.currentStep,
+                progress: mission.progress,
+                scopeHash: binding.scopeHash,
+              },
+              null,
+              2,
+            ),
+          );
+        } catch (error) {
+          printReviseRefusal(
+            missionId,
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
+
       async function resumeHandler(args: string, _ctx: PiCommandContext): Promise<void> {
         const missionId = args.trim();
         if (missionId.length === 0) {
@@ -1557,6 +1628,12 @@ export function registerDrenyraShellExtension(
       "Advance the active mission EXACTLY ONE EDA phase per invocation — the runtime decides " +
       "the next step (RUN/SKIP/WAIT); WAIT states never auto-advance; no continue-all.",
     handler: continueHandler,
+  });
+  pi.registerCommand("drenyra:revise", {
+    description:
+      "Revise a REJECTED mission so it can resume — proposes REJECTED -> REVISION_REQUESTED -> " +
+      "QUEUED to the kernel, which validates each edge; the mission resumes at bind-scope.",
+    handler: reviseHandler,
   });
   pi.registerCommand("drenyra:resume", {
     description:

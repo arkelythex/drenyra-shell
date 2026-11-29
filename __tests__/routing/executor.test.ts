@@ -495,6 +495,31 @@ function expectFailure(result: RouteExecutionResult): Extract<RouteExecutionResu
     expect(calls.direct()).toBe(1);
   });
 
+  it("run stop: an observed edge into REJECTED stops the run for human action and never advances the unit", async () => {
+    const harness = makeHarness(AccountingMissionStatus.RUNNING);
+    const rejectedAfter: MissionSnapshot = {
+      ...harness.mission,
+      status: AccountingMissionStatus.REJECTED,
+    };
+    const { ports, calls } = makePorts((_callsState) => async () =>
+      makeSuccessResponse(harness.workUnit, harness.mission, {
+        missionAfter: rejectedAfter,
+        coreProposedTarget: undefined,
+      }),
+    );
+    const result = await executeRoutingWork(
+      makeExecutionInput(harness, ports, validateTransition),
+    );
+    const failure = expectFailure(result);
+    expect(calls.direct()).toBe(1);
+    expect(failure.portCalls).toBe(1);
+    // REJECTED ends this run (a human must act), even though the mission
+    // lifecycle can still be revised; the unit is never advanced into it.
+    expect(failure.unresolvedExceptions.some((e) => e.code === "MISSION_FAILED")).toBe(true);
+    expect(failure.workUnit.stage).toBe(AccountingMissionStatus.RUNNING);
+    expect(harness.ledger.isClosed()).toBe(true);
+  });
+
   it("mutated nextTransition after construction is rejected by validateWorkResult", async () => {
     const harness = makeHarness();
     const { ports } = makePorts((_callsState) => async () =>
