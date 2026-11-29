@@ -119,7 +119,7 @@ describe("T-S2-004 installed engine states (design §1)", () => {
       const mission = makeMission({ status: state, steps, currentStep: EDA_PHASE.APPROVE });
       const view = await buildAccountingStatus(statusInput(mission));
       expect(view.mission?.preparedStep, `state ${state}`).toBeNull();
-      expect(view.nextAuthorizedAction?.actionFamily).toBe(ACTION_FAMILY.PREPARE_CANDIDATE);
+      expect(view.nextAuthorizedAction?.actionFamily).toBe(ACTION_FAMILY.QUERY);
       expect(view.nextAuthorizedAction?.reason).toContain(`/drenyra:revise ${mission.id}`);
     }
   });

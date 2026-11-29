@@ -20,7 +20,9 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
   mission lookups use the kernel's `isTerminal`. `/drenyra:continue`,
   `/drenyra:close`, and the chain runs refuse a rejected mission and name
   `/drenyra:revise <id>`, where a rejected close used to start a new mission.
-  `/drenyra:status` and `/drenyra:pending` point at the same command.
+  `/drenyra:status` and `/drenyra:pending` point at the same command, and
+  `/drenyra:checklist` and the workspace widget show the rejected mission as
+  the active one.
 - **No receipt.** A revision is a lifecycle step like `/drenyra:continue`, not
   a fiscal mutation, so it emits the kernel's events and no new receipt type.
 - Pi still never sends the kernel `reject`; a rejection comes from another

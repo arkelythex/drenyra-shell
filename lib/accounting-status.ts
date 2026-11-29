@@ -721,8 +721,10 @@ export async function buildAccountingStatus(
     };
     nextAuthorizedAction = awaitsRevision(mission.status)
       ? {
-          actionFamily: ACTION_FAMILY.PREPARE_CANDIDATE,
-          requiredMode: requiredModeFor(ACTION_FAMILY.PREPARE_CANDIDATE),
+          // The re-queue is a lifecycle step like bind-scope; the proposal is
+          // prepared again at the propose phase, which continue gates by mode.
+          actionFamily: ACTION_FAMILY.QUERY,
+          requiredMode: requiredModeFor(ACTION_FAMILY.QUERY),
           reason: `mission was ${mission.status} — revise it with /drenyra:revise ${mission.id}`,
         }
       : nextAuthorizedActionFor(preparedStep, wait);

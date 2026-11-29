@@ -20,7 +20,7 @@
 
 - [x] **T1** — Kernel-legal revise in the coordinator plus `isTerminal` in the three lookups, refusal with guidance in continue/chains/close, executor rename; RED then GREEN. *(S2, S3, S4, S6)* · delegated writer + parent (status view) — see the T1/T2 commit
 - [x] **T2** — `/drenyra:revise` command, scope policy, palette, pending action, descriptor and surface tests. *(S2, S5)* · delegated writer — see the T1/T2 commit
-- [ ] **T3** — Spec requirement, README, `docs/operator-workspace.md`, CHANGELOG, capability evidence, lock facts; independent verification. *(S7)*
+- [x] **T3** — Spec requirement, README, `docs/operator-workspace.md`, CHANGELOG, capability evidence, lock facts; independent verification. *(S7)* · inline + verifier — `57f8c92` and the close commit
 
 Route: one delegated writer for T1–T2 (context backstop: the parent session is long), parent writes T3 and owns git; independent verifier at the end (Risk line names item 3).
 
@@ -54,3 +54,15 @@ Context: it answered "¿Querés que siga con la divergencia de `REJECTED`?", the
 
 - RED: the 15 tests in `__tests__/mission-revision.test.ts` failed for the expected reasons (no `revise`; `INVALID_TRANSITION: REJECTED -> AWAITING_APPROVAL` on continue; active lookup `expected undefined`; close threw a different error; `drenyra:revise` not registered), as did the surface tests (25 commands, palette, pending action). The executor test pins existing behavior and passed before and after the rename.
 - GREEN: 16/16 in `mission-revision.test.ts`; status test 24/24; `typecheck` clean.
+
+### L6 — 2026-11-28 — independent verification (verdict per S#)
+
+- S1–S7 pass, no blockers. Differential: the baseline `a1a52be` test files run against the candidate fail only on the expected 24→25 command count, the manifest listing the new test file, and lock-facts tests that need `.git` (the verifier's copy had none; rerun in the repo below). Probes: revise on `QUEUED` refused with footprint unchanged; whitespace id refused; revise → reject → revise works with distinct idempotency keys; after a revise, continue runs bind-scope (`RUNNING`) through approve (`AWAITING_APPROVAL`); `/drenyra:resume` leaves a `REJECTED` mission untouched; recovery only moves `RUNNING`.
+- Advisory adopted: status reported the revise action as `PREPARE_CANDIDATE`/`PREPARE`, but `revise` checks no mode. The action is now `QUERY`, the family of intake and bind-scope: the re-queue is a lifecycle step, and the proposal is prepared again at `propose`, which continue gates by mode.
+- Advisory adopted: the CHANGELOG says `/drenyra:checklist` and the widget show a rejected mission as active.
+- Advisory kept, pre-existing (also at the baseline): after a kernel `approve`, continue fails with `INVALID_TRANSITION: APPROVED -> AWAITING_APPROVAL`; there is no Pi approve path for EDA missions.
+- Follow-up kept out of scope: a `/drenyra:reject` command.
+
+### L7 — 2026-11-28 — gates
+
+See the close commit: `typecheck`, `test`, `verify:style`, `verify:capability`, `verify-package-files`, `lock-facts.test.ts`, `refresh:lock-facts --check`.
