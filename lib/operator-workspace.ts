@@ -78,7 +78,7 @@ function humanActionFor(mission: MissionSnapshot, wait: WaitReason | null): stri
     case WaitReason.APPROVAL:
       return mission.intent === "monthly-close"
         ? "a professional approves (R2): /drenyra:close <approverId>"
-        : `a professional approves (R2), then /drenyra:continue ${mission.id}`;
+        : `approve with /drenyra:approve ${mission.id}, or reject with /drenyra:reject ${mission.id} <reason>`;
     case WaitReason.EVIDENCE:
       return `attach evidence with /drenyra:evidence, then /drenyra:continue ${mission.id}`;
     case WaitReason.POLICY_GATE:

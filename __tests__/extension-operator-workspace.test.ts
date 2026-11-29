@@ -286,10 +286,12 @@ describe("/drenyra:palette (S5)", () => {
     expect(policyForCommand("drenyra:checklist")).toBe("requires-scope");
   });
 
-  it("lists /drenyra:revise in the EDA group, and revise requires scope", () => {
+  it("lists /drenyra:revise, /drenyra:approve and /drenyra:reject in the EDA group, all requiring scope", () => {
     const eda = PALETTE_GROUPS.find((g) => g.group === "EDA · missions");
-    expect(eda?.entries.map((e) => e.command)).toContain("/drenyra:revise");
-    expect(policyForCommand("drenyra:revise")).toBe("requires-scope");
+    for (const name of ["revise", "approve", "reject"]) {
+      expect(eda?.entries.map((e) => e.command)).toContain(`/drenyra:${name}`);
+      expect(policyForCommand(`drenyra:${name}`)).toBe("requires-scope");
+    }
   });
 
   it("maps an option back to its command", () => {

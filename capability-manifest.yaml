@@ -39,7 +39,8 @@
           "__tests__/routing/executor.test.ts",
           "__tests__/extension-operator-workspace.test.ts",
           "__tests__/operator-workspace.test.ts",
-          "__tests__/mission-revision.test.ts"
+          "__tests__/mission-revision.test.ts",
+          "__tests__/mission-decision.test.ts"
         ],
         "note": "verificationLevel: lib/routing/direct-port.ts = unit-or-contract-tested (wired into /drenyra:status route; not validated-end-to-end). The routing adapter's `delegated` modality has no production port yet — an explicit, tracked follow-up (REQ-ROUTE-005), not silently omitted; `durable` has a production port (lib/mission-commands.ts createDurableMissionRoutingPort) but is not wired into /drenyra:status."
       },

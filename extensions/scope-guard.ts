@@ -50,6 +50,8 @@ export const COMMAND_SCOPE_POLICY: Readonly<Record<string, CommandScopePolicy>> 
   "drenyra:mission": REQUIRES_SCOPE,
   "drenyra:continue": REQUIRES_SCOPE,
   "drenyra:revise": REQUIRES_SCOPE,
+  "drenyra:approve": REQUIRES_SCOPE,
+  "drenyra:reject": REQUIRES_SCOPE,
   "drenyra:resume": REQUIRES_SCOPE,
   "drenyra:close": REQUIRES_SCOPE,
   "drenyra:reconcile": REQUIRES_SCOPE,

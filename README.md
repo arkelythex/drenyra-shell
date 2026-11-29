@@ -419,6 +419,8 @@ scope** and fail closed otherwise:
 | --- | --- |
 | `/drenyra:mission <intent>` | Start an EDA mission |
 | `/drenyra:continue` | Advance the active mission |
+| `/drenyra:approve <mission-id>` | Approve a mission awaiting approval, as the scope's actor (a monthly close uses `/drenyra:close`) |
+| `/drenyra:reject <mission-id> <reason>` | Reject a mission awaiting approval, with a reason |
 | `/drenyra:revise <mission-id>` | Re-queue a mission the approver rejected, through the kernel |
 | `/drenyra:resume <mission-id>` | Resume a mission from the durable store |
 | `/drenyra:receipt <id>` | Show a receipt; `verify <id>` checks it |
