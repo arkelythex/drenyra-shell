@@ -1556,6 +1556,23 @@ export function registerDrenyraShellExtension(
             }
           }
 
+  // The live workspace (status entry + checklist widget) refreshes on
+  // session_start and agent_end. Pi has no "after command" event, so the
+  // commands that bind the scope or change a mission refresh it themselves;
+  // the refresh is best effort and never throws.
+  let refreshWorkspace: (ctx: unknown) => Promise<void> = async () => {};
+  function refreshingWorkspace(
+    handler: (args: string, ctx: PiCommandContext) => Promise<void>,
+  ): (args: string, ctx: PiCommandContext) => Promise<void> {
+    return async (args, ctx) => {
+      try {
+        await handler(args, ctx);
+      } finally {
+        await refreshWorkspace(ctx);
+      }
+    };
+  }
+
   pi.registerCommand("drenyra:status", {
     description:
       "Show verification status of the pinned Drenyra AI runtime plus the active scope and mission projection (structured JSON + human summary).",
@@ -1574,12 +1591,12 @@ export function registerDrenyraShellExtension(
   pi.registerCommand("drenyra:company", {
     description:
       "Set the company context (RUC, check-digit-validated) for the session — scope for every command.",
-    handler: companyHandler,
+    handler: refreshingWorkspace(companyHandler),
   });
   pi.registerCommand("drenyra:period", {
     description:
       "Set the fiscal period context (YYYYMM) for the session — scope for every command.",
-    handler: periodHandler,
+    handler: refreshingWorkspace(periodHandler),
   });
   pi.registerCommand("drenyra:context", {
     description: "Show the current company (RUC) and fiscal period context.",
@@ -1605,7 +1622,7 @@ export function registerDrenyraShellExtension(
   pi.registerCommand("drenyra:scope", {
     description:
       "Read or bind the full 10-element canonical scope (supersedes and stays compatible with company/period/context).",
-    handler: scopeHandler,
+    handler: refreshingWorkspace(scopeHandler),
   });
   pi.registerCommand("drenyra:models", {
     description:
@@ -1615,31 +1632,31 @@ export function registerDrenyraShellExtension(
   pi.registerCommand("drenyra:close", {
     description:
       "Run the monthly-close RDA chain for the current scope with explicit R2 approval.",
-    handler: closeHandler,
+    handler: refreshingWorkspace(closeHandler),
   });
   pi.registerCommand("drenyra:mission", {
     description:
       "Start an EDA mission for the current scope + intent over the durable mission stores " +
       "(full 13-step plan, bound authority mode).",
-    handler: missionHandler,
+    handler: refreshingWorkspace(missionHandler),
   });
   pi.registerCommand("drenyra:continue", {
     description:
       "Advance the active mission EXACTLY ONE EDA phase per invocation — the runtime decides " +
       "the next step (RUN/SKIP/WAIT); WAIT states never auto-advance; no continue-all.",
-    handler: continueHandler,
+    handler: refreshingWorkspace(continueHandler),
   });
   pi.registerCommand("drenyra:revise", {
     description:
       "Revise a REJECTED mission so it can resume — proposes REJECTED -> REVISION_REQUESTED -> " +
       "QUEUED to the kernel, which validates each edge; the mission resumes at bind-scope.",
-    handler: reviseHandler,
+    handler: refreshingWorkspace(reviseHandler),
   });
   pi.registerCommand("drenyra:resume", {
     description:
       "Recover interrupted missions after a restart via the engine recovery policy " +
       "(UNKNOWN decided by evidence; human-wait and terminal missions untouched).",
-    handler: resumeHandler,
+    handler: refreshingWorkspace(resumeHandler),
   });
   pi.registerCommand("drenyra:receipt", {
     description:
@@ -1651,20 +1668,20 @@ export function registerDrenyraShellExtension(
     description:
       "Run one bounded evidence op against the target mission's evidence graph " +
       "(append-only add-node/add-edge; read-only query-node/query-lineage).",
-    handler: evidenceHandler,
+    handler: refreshingWorkspace(evidenceHandler),
   });
   pi.registerCommand("drenyra:verify", {
     description:
       "Run the read-only integrity verify chain (source integrity, ledger equations, " +
       "reconciliation, graph integrity, scope binding, receipt binding).",
-    handler: verifyHandler,
+    handler: refreshingWorkspace(verifyHandler),
   });
   pi.registerCommand("drenyra:reconcile", {
     description:
 			"Run the reconciliation chain: ingest the bounded source manifest, detect " +
 			"bank-vs-ledger discrepancies as evidence-cited anomalies, wait for evidence, " +
 			"and raise an evidence-cited proposal (ANALYZE minimum; PREPARE for proposals).",
-		handler: reconcileHandler,
+		handler: refreshingWorkspace(reconcileHandler),
   });
   pi.registerCommand("drenyra:install", {
     description:
@@ -1679,7 +1696,7 @@ export function registerDrenyraShellExtension(
   registerFiscalGuard(pi);
   registerOperationMode(pi);
   registerJournalTools(pi, { contextStore });
-  registerOperatorWorkspace(pi, {
+  refreshWorkspace = registerOperatorWorkspace(pi, {
     scopeGuard,
     storesRoot,
     stringifyMachine: stringifyMachineOutput,

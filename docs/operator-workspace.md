@@ -39,7 +39,7 @@ A mission is pending while the pinned kernel says it is not terminal. The kernel
 
 ## Live workspace
 
-When the Pi host exposes `ctx.ui`, the workspace refreshes on `session_start` and after every agent run (`agent_end`):
+When the Pi host exposes `ctx.ui`, the workspace refreshes on `session_start`, after every agent run (`agent_end`), and right after a command that binds the scope or changes a mission (`/drenyra:company`, `period`, `scope`, `mission`, `continue`, `revise`, `resume`, `close`, `evidence`, `verify`, `reconcile`). Pi has no "after command" event, so those commands refresh it themselves:
 
 - **Status entry** `drenyra-pending`: `drenyra: 2 pending · 1 approval · 1 evidence`, or `drenyra: nothing pending`.
 - **Widget** `drenyra-close` above the editor: the active mission's checklist.

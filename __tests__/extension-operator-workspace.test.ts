@@ -194,6 +194,30 @@ describe("live workspace widget (S4)", () => {
     expect(widgets.get(WORKSPACE_WIDGET_KEY)?.[0]).toContain("Close checklist · m-ev");
   });
 
+  it("refreshes right after a command binds the scope or starts a mission, without waiting for an agent run", async () => {
+    const h = makeHarness();
+    const { ui, widgets, statuses } = fakeUi();
+    await fire(h, "session_start", { ui });
+    expect(statuses.get(WORKSPACE_STATUS_KEY)).toBe("drenyra: scope incomplete");
+
+    const silence = console.log;
+    console.log = () => {};
+    try {
+      await h.commands.get("drenyra:scope")!(
+        "set acme acme-accounting 20123456786 202507 general-ledger monthly-close " +
+          `${"a".repeat(64)} policies.v1 alice EXECUTE`,
+        { cwd: h.root, ui },
+      );
+      expect(statuses.get(WORKSPACE_STATUS_KEY)).toBe("drenyra: nothing pending");
+
+      await h.commands.get("drenyra:mission")!("monthly-close", { cwd: h.root, ui });
+    } finally {
+      console.log = silence;
+    }
+    expect(statuses.get(WORKSPACE_STATUS_KEY)).toBe("drenyra: 1 pending · 0 approval · 0 evidence");
+    expect(widgets.get(WORKSPACE_WIDGET_KEY)?.[1]).toBe("[>] intake");
+  });
+
   it("reports an incomplete scope and clears the widget", async () => {
     const h = makeHarness();
     const { ui, widgets, statuses } = fakeUi();
