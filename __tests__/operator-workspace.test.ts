@@ -100,6 +100,23 @@ describe("buildPendingView (S2)", () => {
     expect(view.missions.map((m) => m.missionId)).toEqual(["m-gate", "m-approval", "m-evidence"]);
   });
 
+  it("points a non-close approval wait at /drenyra:approve or /drenyra:reject", () => {
+    const view = buildPendingView(
+      [
+        makeMission({
+          id: "m-fix",
+          intent: "correction",
+          status: AccountingMissionStatus.AWAITING_APPROVAL,
+          currentStep: "approve",
+        }),
+      ],
+      SCOPE,
+    );
+    expect(view.missions[0]!.humanAction).toBe(
+      "approve with /drenyra:approve m-fix, or reject with /drenyra:reject m-fix <reason>",
+    );
+  });
+
   it("reports step progress as JSON integers", () => {
     const view = buildPendingView(
       [makeMission({}, stepsWith({ intake: "COMPLETED", "bind-scope": "COMPLETED", ingest: "SKIPPED" }))],

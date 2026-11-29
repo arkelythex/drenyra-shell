@@ -98,6 +98,8 @@ export const PALETTE_GROUPS: readonly PaletteGroup[] = [
     entries: [
       { command: "/drenyra:mission", description: "Start an EDA mission for an intent" },
       { command: "/drenyra:continue", description: "Advance a mission one phase" },
+      { command: "/drenyra:approve", description: "Approve a mission awaiting approval" },
+      { command: "/drenyra:reject", description: "Reject a mission awaiting approval, with a reason" },
       { command: "/drenyra:revise", description: "Revise a rejected mission so it can resume" },
       { command: "/drenyra:resume", description: "Resume a mission after a restart" },
       { command: "/drenyra:pending", description: "What is waiting on a human in this period" },

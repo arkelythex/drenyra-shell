@@ -58,7 +58,9 @@ import {
   type PreparedStep,
 } from "./accounting-status.js";
 import {
+  ACTION_FAMILY,
   assertMonotonicAuthority,
+  requiredModeFor,
   type ActionFamily,
 } from "./authority-gates.js";
 import {
@@ -120,6 +122,17 @@ export interface AdvanceEdaMissionInput {
 export interface ReviseEdaMissionResult {
   mission: MissionSnapshot;
   previousStatus: AccountingMissionStatus;
+}
+
+/** The operator decision on a mission awaiting approval (S2/S3). */
+export type MissionDecision = "approve" | "reject";
+
+/** The result of a decision: the decided mission, the status it left, the decider. */
+export interface DecideEdaMissionResult {
+  mission: MissionSnapshot;
+  previousStatus: AccountingMissionStatus;
+  /** The bound scope's actor: the human operator the canonical scope names. */
+  decidedBy: string;
 }
 
 /** A structured authority denial: the bound mode is below the phase's family. */
@@ -526,6 +539,89 @@ export class EdaMissionCoordinator {
   }
 
   /**
+   * Approve an EDA mission awaiting approval (odd/tasks/mission-decision.md S2):
+   * the kernel's `approve` command, bound to the proposal, owns the
+   * `AWAITING_APPROVAL -> APPROVED` transition; Pi then records the approve step
+   * as done. A monthly close is refused: `/drenyra:close` owns its R2 gate.
+   * Every refusal writes nothing.
+   */
+  async approve(missionId: string): Promise<DecideEdaMissionResult> {
+    const snapshot = await this.loadDecidable(missionId, "approve");
+    if (snapshot.intent === "monthly-close") {
+      throw new Error(
+        `mission-commands: mission ${missionId} is a monthly close — approve it with ` +
+          "/drenyra:close <approverId>, which evaluates its R2 gate; nothing written",
+      );
+    }
+    const proposal = snapshot.proposal!;
+    const applied = await this.runtime.apply(
+      {
+        type: "approve",
+        missionId: snapshot.id,
+        payload: {
+          proposalId: proposal.id,
+          proposalVersion: proposal.version,
+          evidenceHash: proposal.evidenceHash,
+          expectedMissionVersion: snapshot.version,
+        },
+      },
+      {
+        expectedMissionVersion: snapshot.version,
+        idempotencyKey: `eda:${snapshot.id}:approve-cmd:v${snapshot.version}`,
+      },
+    );
+    const mission = await this.phaseOnlyUpdate(applied.snapshot, (m) =>
+      completeStep(m, EDA_PHASE.APPROVE, "COMPLETED"),
+    );
+    return { mission, previousStatus: snapshot.status, decidedBy: this.binding.scope.actor };
+  }
+
+  /**
+   * Reject an EDA mission awaiting approval (S3): the kernel's `reject` command
+   * owns the `AWAITING_APPROVAL -> REJECTED` transition. The kernel does not
+   * record the rejection, so Pi records it through a progress update that
+   * leaves the status alone. Any intent may be rejected. Every refusal writes
+   * nothing.
+   */
+  async reject(missionId: string, reason: string): Promise<DecideEdaMissionResult> {
+    const trimmed = reason.trim();
+    const snapshot = await this.loadDecidable(missionId, "reject");
+    if (trimmed.length === 0) {
+      throw new Error(
+        `mission-commands: a rejection needs a reason; nothing written`,
+      );
+    }
+    const proposal = snapshot.proposal!;
+    const applied = await this.runtime.apply(
+      {
+        type: "reject",
+        missionId: snapshot.id,
+        payload: {
+          proposalId: proposal.id,
+          proposalVersion: proposal.version,
+          reason: trimmed,
+          expectedMissionVersion: snapshot.version,
+        },
+      },
+      {
+        expectedMissionVersion: snapshot.version,
+        idempotencyKey: `eda:${snapshot.id}:reject-cmd:v${snapshot.version}`,
+      },
+    );
+    const decidedBy = this.binding.scope.actor;
+    const mission = await this.phaseOnlyUpdate(applied.snapshot, (m) => ({
+      ...m,
+      rejection: {
+        reason: trimmed,
+        rejectedBy: decidedBy,
+        rejectedAt: new Date().toISOString(),
+        proposalVersion: proposal.version,
+      },
+    }));
+    return { mission, previousStatus: snapshot.status, decidedBy };
+  }
+
+  /**
    * The active mission for the bound scope: the most recently updated
    * non-terminal mission for the bound company + fiscal period, or undefined.
    */
@@ -556,6 +652,41 @@ export class EdaMissionCoordinator {
       throw new Error(
         `mission-commands: mission ${missionId} is outside the bound scope ` +
           `(${this.binding.scope.company}/${this.binding.scope.fiscalPeriod})`,
+      );
+    }
+    return snapshot;
+  }
+
+  /**
+   * Load a mission the bound operator may decide: complete scope, a mode that
+   * permits the APPROVE family, in scope, AWAITING_APPROVAL, with a proposal.
+   */
+  private async loadDecidable(
+    missionId: string,
+    decision: MissionDecision,
+  ): Promise<MissionSnapshot> {
+    assertMissionScopeReady(this.binding.scope);
+    try {
+      assertMonotonicAuthority(
+        this.binding.scope.authorityLevel,
+        requiredModeFor(ACTION_FAMILY.APPROVE),
+      );
+    } catch (error) {
+      throw new Error(
+        `mission-commands: ${error instanceof Error ? error.message : String(error)} — ` +
+          `cannot ${decision} a mission; nothing written`,
+      );
+    }
+    const snapshot = await this.loadInScope(missionId);
+    if (snapshot.status !== AccountingMissionStatus.AWAITING_APPROVAL) {
+      throw new Error(
+        `mission-commands: mission ${missionId} is ${snapshot.status} — only a mission ` +
+          "AWAITING_APPROVAL can be decided; nothing written",
+      );
+    }
+    if (snapshot.proposal === null) {
+      throw new Error(
+        `mission-commands: mission ${missionId} has no proposal to ${decision}; nothing written`,
       );
     }
     return snapshot;

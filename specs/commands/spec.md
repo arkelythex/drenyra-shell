@@ -51,6 +51,10 @@ The system MUST make /drenyra:capabilities report the engine getCapabilities() p
 
 The system MUST provide /drenyra:revise <mission-id> to resume a mission the approver rejected, through the pinned kernel's REJECTED → REVISION_REQUESTED → QUEUED transitions: Pi proposes each edge with `MissionRuntime.apply` and the kernel validates it. It MUST require the complete canonical scope and MUST fail closed, writing nothing, for a missing or unknown id, an out-of-scope mission, or a mission that is neither REJECTED nor an interrupted REVISION_REQUESTED. The re-queued mission resumes at bind-scope with its blockers and proposal kept. /drenyra:continue, /drenyra:close, and the chain runs MUST refuse a mission awaiting revision and name /drenyra:revise <id>.
 
+### Requirement: REQ-CMD-012 — Mission decision
+
+The system MUST provide /drenyra:approve <mission-id> and /drenyra:reject <mission-id> <reason> so the bound scope's actor can decide an EDA mission AWAITING_APPROVAL. Each sends the pinned kernel's `approve` or `reject` command through `MissionRuntime.apply`, bound to the mission's proposal, and the kernel owns the transition. Both MUST require the complete canonical scope and a bound authority mode that permits the APPROVE action family, and MUST fail closed, writing nothing, for a missing or unknown id, an out-of-scope mission, a mission that is not AWAITING_APPROVAL or has no proposal, or, for reject, an empty reason. /drenyra:approve MUST refuse a monthly-close mission and name /drenyra:close <approverId>, which owns its R2 gate. A rejection records its reason, decider, time, and proposal version on the mission.
+
 ## Scenarios
 
 #### Scenario: SC-CMD-001 — Full registration
@@ -114,6 +118,16 @@ The system MUST provide /drenyra:revise <mission-id> to resume a mission the app
 - THEN it is refused with guidance to run /drenyra:revise <id> and nothing is written
 - WHEN /drenyra:revise <id> runs under the mission's scope
 - THEN the kernel accepts REJECTED → REVISION_REQUESTED → QUEUED, the steps from bind-scope are PENDING, and the next /drenyra:continue moves the mission to RUNNING
+
+#### Scenario: SC-CMD-008 — Decide a mission awaiting approval
+
+- GIVEN a correction mission AWAITING_APPROVAL with a proposal, under a scope whose mode permits APPROVE
+- WHEN /drenyra:approve <id> runs
+- THEN the kernel accepts AWAITING_APPROVAL → APPROVED, the approve step is COMPLETED, and /drenyra:continue carries the mission to COMPLETED
+- WHEN, instead, /drenyra:reject <id> <reason> runs
+- THEN the kernel accepts AWAITING_APPROVAL → REJECTED, the rejection names the reason and the scope's actor, and /drenyra:revise <id> re-queues the mission
+- WHEN the scope's mode is ANALYZE, or the mission is a monthly close and the command is approve
+- THEN the command is refused and nothing is written
 
 ## Out of Scope
 

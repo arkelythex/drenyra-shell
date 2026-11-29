@@ -42,6 +42,7 @@ import {
   EDA_INTENTS,
   EdaMissionCoordinator,
   findActiveEdaMission,
+  type MissionDecision,
 } from "../lib/mission-commands.js";
 import { ReceiptStore } from "../lib/receipt-store.js";
 import { TrustedKeyRegistry } from "../lib/trusted-key-registry.js";
@@ -229,6 +230,8 @@ export const drenyraShellExtension = {
     "/drenyra:mission",
     "/drenyra:continue",
     "/drenyra:revise",
+    "/drenyra:approve",
+    "/drenyra:reject",
     "/drenyra:resume",
     "/drenyra:receipt",
     "/drenyra:evidence",
@@ -1160,6 +1163,83 @@ export function registerDrenyraShellExtension(
         }
       }
 
+      /**
+       * /drenyra:approve <id> and /drenyra:reject <id> <reason>
+       * (odd/tasks/mission-decision.md S2-S5): the bound operator's decision goes
+       * to the kernel's approve/reject command, which owns the transition.
+       */
+      async function decideHandler(decision: MissionDecision, args: string): Promise<void> {
+        const name = `drenyra:${decision}`;
+        const trimmed = args.trim();
+        const split = trimmed.search(/\s/);
+        const missionId = split === -1 ? trimmed : trimmed.slice(0, split);
+        const reason = split === -1 ? "" : trimmed.slice(split + 1).trim();
+        const refuse = (id: string | null, error: string): void => {
+          console.log(`${name}: ${error}`);
+          console.log(
+            JSON.stringify({ command: decision, missionId: id, decided: false, error }, null, 2),
+          );
+        };
+        const outcome = scopeGuard.evaluate(name);
+        if (!outcome.ok) {
+          console.log(`${name}: ${outcome.error}`);
+          return;
+        }
+        const binding = outcome.binding;
+        if (binding === undefined) {
+          console.log(`${name}: canonical scope present but invalid — re-bind via /drenyra:scope`);
+          return;
+        }
+        if (missionId.length === 0 || (decision === "reject" && reason.length === 0)) {
+          refuse(
+            missionId.length === 0 ? null : missionId,
+            decision === "approve"
+              ? "usage — /drenyra:approve <mission-id> (a mission AWAITING_APPROVAL); nothing written"
+              : "usage — /drenyra:reject <mission-id> <reason> (a reason is required); nothing written",
+          );
+          return;
+        }
+        try {
+          // Pi relays the bound operator's decision; the kernel owns the
+          // transition (AGENTS.md rule 1). No new receipt type (S6).
+          const coordinator = new EdaMissionCoordinator(binding, { storesRoot });
+          const result =
+            decision === "approve"
+              ? await coordinator.approve(missionId)
+              : await coordinator.reject(missionId, reason);
+          const mission = result.mission;
+          const verb = decision === "approve" ? "approved" : "rejected";
+          const next =
+            decision === "approve"
+              ? `carry it on with /drenyra:continue ${mission.id}`
+              : `revise it with /drenyra:revise ${mission.id}`;
+          console.log(
+            `${name}: mission ${mission.id} ${verb} by ${result.decidedBy} — ` +
+              `${result.previousStatus} -> ${mission.status} (version ${mission.version}); ${next}`,
+          );
+          console.log(
+            JSON.stringify(
+              {
+                command: decision,
+                missionId: mission.id,
+                decided: true,
+                decision,
+                decidedBy: result.decidedBy,
+                ...(decision === "reject" ? { reason: mission.rejection?.reason ?? reason } : {}),
+                previousStatus: result.previousStatus,
+                status: mission.status,
+                version: mission.version,
+                scopeHash: binding.scopeHash,
+              },
+              null,
+              2,
+            ),
+          );
+        } catch (error) {
+          refuse(missionId, error instanceof Error ? error.message : String(error));
+        }
+      }
+
       async function resumeHandler(args: string, _ctx: PiCommandContext): Promise<void> {
         const missionId = args.trim();
         if (missionId.length === 0) {
@@ -1651,6 +1731,18 @@ export function registerDrenyraShellExtension(
       "Revise a REJECTED mission so it can resume — proposes REJECTED -> REVISION_REQUESTED -> " +
       "QUEUED to the kernel, which validates each edge; the mission resumes at bind-scope.",
     handler: refreshingWorkspace(reviseHandler),
+  });
+  pi.registerCommand("drenyra:approve", {
+    description:
+      "Approve an EDA mission AWAITING_APPROVAL as the bound scope's actor — the kernel's approve " +
+      "command owns the transition; a monthly close is approved with /drenyra:close instead.",
+    handler: refreshingWorkspace((args: string) => decideHandler("approve", args)),
+  });
+  pi.registerCommand("drenyra:reject", {
+    description:
+      "Reject an EDA mission AWAITING_APPROVAL with a reason, as the bound scope's actor — the " +
+      "kernel's reject command owns the transition; resume it later with /drenyra:revise.",
+    handler: refreshingWorkspace((args: string) => decideHandler("reject", args)),
   });
   pi.registerCommand("drenyra:resume", {
     description:

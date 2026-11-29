@@ -9,6 +9,25 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Added — decide a mission awaiting approval
+
+- **`/drenyra:approve <mission-id>`** and **`/drenyra:reject <mission-id> <reason>`**
+  let the operator decide an EDA mission in `AWAITING_APPROVAL` from Pi. Until
+  now only another kernel client could, and Pi's local stores have none. Each
+  sends the kernel's `approve` or `reject` command bound to the mission's
+  proposal; the kernel owns the transition (REQ-CMD-012).
+- The decider is the bound scope's actor. Both commands require the complete
+  scope and a mode that permits the `APPROVE` family (`PREPARE` or higher), and
+  fail closed, writing nothing, otherwise.
+- `/drenyra:approve` refuses a monthly close and names `/drenyra:close
+  <approverId>`, so the close's R2 gate is never bypassed. Rejecting is allowed
+  for every intent.
+- The kernel does not record the rejection, so Pi records its reason, decider,
+  time, and proposal version on the mission. `/drenyra:revise` then re-queues
+  it. No new receipt type: the kernel emits `APPROVAL_DECIDED`.
+- `/drenyra:pending` points a non-close approval wait at both commands, and
+  `/drenyra:palette` lists them.
+
 ### Fixed — continue after the kernel approves an EDA mission
 
 - `/drenyra:continue` on a mission the kernel moved to `APPROVED` failed with
@@ -42,8 +61,8 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
   the active one.
 - **No receipt.** A revision is a lifecycle step like `/drenyra:continue`, not
   a fiscal mutation, so it emits the kernel's events and no new receipt type.
-- Pi still never sends the kernel `reject`; a rejection comes from another
-  client of the same kernel.
+- A rejection comes from `/drenyra:reject` (see above) or from another client
+  of the same kernel.
 
 ### Changed — runtime-dependency contract v0.3 (approved by the owner, 2026-11-28)
 
