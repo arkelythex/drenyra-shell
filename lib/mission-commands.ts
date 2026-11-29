@@ -462,6 +462,18 @@ export class EdaMissionCoordinator {
       case EDA_PHASE.BIND_SCOPE:
       case EDA_PHASE.APPROVE:
       case EDA_PHASE.ARCHIVE: {
+        if (
+          prepared.phase === EDA_PHASE.APPROVE &&
+          snapshot.status === AccountingMissionStatus.APPROVED
+        ) {
+          // The kernel already decided the approval (rule 1): record the phase
+          // as done without proposing AWAITING_APPROVAL again, which the
+          // kernel refuses from APPROVED.
+          const mission = await this.phaseOnlyUpdate(snapshot, (m) =>
+            completeStep(m, EDA_PHASE.APPROVE, "COMPLETED"),
+          );
+          return this.resultFor(mission, EDA_PHASE.APPROVE);
+        }
         const applied = await this.runtime.apply(
           this.executeCommand(snapshot.id, snapshot.version),
           {
