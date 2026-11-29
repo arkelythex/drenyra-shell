@@ -47,6 +47,10 @@ The system MUST render in /drenyra:status: active company and period, active mis
 
 The system MUST make /drenyra:capabilities report the engine getCapabilities() plus harness capabilities: authority modes, registered commands, and the 10 scope elements.
 
+### Requirement: REQ-CMD-011 — Mission revision
+
+The system MUST provide /drenyra:revise <mission-id> to resume a mission the approver rejected, through the pinned kernel's REJECTED → REVISION_REQUESTED → QUEUED transitions: Pi proposes each edge with `MissionRuntime.apply` and the kernel validates it. It MUST require the complete canonical scope and MUST fail closed, writing nothing, for a missing or unknown id, an out-of-scope mission, or a mission that is neither REJECTED nor an interrupted REVISION_REQUESTED. The re-queued mission resumes at bind-scope with its blockers and proposal kept. /drenyra:continue, /drenyra:close, and the chain runs MUST refuse a mission awaiting revision and name /drenyra:revise <id>.
+
 ## Scenarios
 
 #### Scenario: SC-CMD-001 — Full registration
@@ -102,6 +106,14 @@ The system MUST make /drenyra:capabilities report the engine getCapabilities() p
 - GIVEN an UNKNOWN mission and a WAITING_FOR_EVIDENCE mission
 - WHEN /drenyra:resume runs
 - THEN the UNKNOWN mission is recovered via evidence-based decision and the wait mission is left untouched
+
+#### Scenario: SC-CMD-007 — Revise a rejected mission
+
+- GIVEN a mission the kernel moved to REJECTED at the approve phase
+- WHEN /drenyra:continue runs on it
+- THEN it is refused with guidance to run /drenyra:revise <id> and nothing is written
+- WHEN /drenyra:revise <id> runs under the mission's scope
+- THEN the kernel accepts REJECTED → REVISION_REQUESTED → QUEUED, the steps from bind-scope are PENDING, and the next /drenyra:continue moves the mission to RUNNING
 
 ## Out of Scope
 

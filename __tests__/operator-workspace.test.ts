@@ -47,6 +47,16 @@ describe("buildPendingView (S2)", () => {
     expect(view.counts.total).toBe(2);
     const rejected = view.missions.find((m) => m.missionId === "m-rejected")!;
     expect(rejected.humanAction).toContain("rejected");
+    expect(rejected.humanAction).toContain("/drenyra:revise m-rejected");
+  });
+
+  it("points an interrupted revision at /drenyra:revise, not /drenyra:continue", () => {
+    const view = buildPendingView(
+      [makeMission({ id: "m-revising", status: AccountingMissionStatus.REVISION_REQUESTED })],
+      SCOPE,
+    );
+    expect(view.missions[0]!.humanAction).toContain("/drenyra:revise m-revising");
+    expect(view.missions[0]!.humanAction).not.toContain("/drenyra:continue");
   });
 
   it("names the human action each wait needs and counts it", () => {

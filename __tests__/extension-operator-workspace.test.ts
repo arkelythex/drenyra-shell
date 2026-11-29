@@ -262,6 +262,12 @@ describe("/drenyra:palette (S5)", () => {
     expect(policyForCommand("drenyra:checklist")).toBe("requires-scope");
   });
 
+  it("lists /drenyra:revise in the EDA group, and revise requires scope", () => {
+    const eda = PALETTE_GROUPS.find((g) => g.group === "EDA · missions");
+    expect(eda?.entries.map((e) => e.command)).toContain("/drenyra:revise");
+    expect(policyForCommand("drenyra:revise")).toBe("requires-scope");
+  });
+
   it("maps an option back to its command", () => {
     expect(commandFromOption("Diagnostics · /drenyra:doctor — Verify the pinned runtime")).toBe("/drenyra:doctor");
     expect(commandFromOption("free text")).toBeUndefined();

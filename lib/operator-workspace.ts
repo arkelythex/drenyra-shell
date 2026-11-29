@@ -89,7 +89,10 @@ function humanActionFor(mission: MissionSnapshot, wait: WaitReason | null): stri
       return "manual intervention required — review the blockers";
     default:
       if (mission.status === AccountingMissionStatus.REJECTED) {
-        return "rejected by the approver — revise the proposal and start a revision";
+        return `rejected by the approver — revise it with /drenyra:revise ${mission.id}`;
+      }
+      if (mission.status === AccountingMissionStatus.REVISION_REQUESTED) {
+        return `revision interrupted — finish it with /drenyra:revise ${mission.id}`;
       }
       return BLOCKED_STATUSES.has(mission.status)
         ? "blocked — review the blockers"

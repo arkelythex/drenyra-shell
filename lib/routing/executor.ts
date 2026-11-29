@@ -66,7 +66,14 @@ const ROUTE_PORTS: Readonly<Record<Route["kind"], RoutingRoute>> = {
   "specialized-agent": "delegated",
   "durable-mission": "durable",
 };
-const TERMINAL_STATUSES: ReadonlySet<AccountingMissionStatus> = new Set([
+/**
+ * Statuses that end ONE run when a port call is observed entering them (S4):
+ * the unit is never advanced into them and a human must act. This classifies
+ * the observed edge of a single port call, NOT the mission lifecycle — the
+ * kernel's `isTerminal` decides that, and a REJECTED mission can still be
+ * revised (`REJECTED -> REVISION_REQUESTED -> QUEUED`) by a later command.
+ */
+const RUN_STOPPING_STATUSES: ReadonlySet<AccountingMissionStatus> = new Set([
   AccountingMissionStatus.COMPLETED,
   AccountingMissionStatus.FAILED,
   AccountingMissionStatus.REJECTED,
@@ -552,7 +559,7 @@ export async function executeRoutingWork(
   }
 
   // 7. Observe the Core transition and advance ONLY through the injected validator
-  //    (design §6.1 step 6). UNKNOWN and terminal targets are never advanced into:
+  //    (design §6.1 step 6). UNKNOWN and run-stopping targets are never advanced into:
   //    the unit keeps its stage and the observed edge is declared (design §6.3).
   const observedFrom = response.missionBefore.status;
   const observedTo = response.missionAfter.status;
@@ -560,7 +567,7 @@ export async function executeRoutingWork(
   if (
     observedTo !== observedFrom &&
     observedTo !== AccountingMissionStatus.UNKNOWN &&
-    !TERMINAL_STATUSES.has(observedTo)
+    !RUN_STOPPING_STATUSES.has(observedTo)
   ) {
     const advanced = advanceWorkUnit(workUnit, observedTo, canonical);
     if (!advanced.ok) {
@@ -590,7 +597,7 @@ export async function executeRoutingWork(
       kind: "STOPPED",
       reason: { kind: "AMBIGUOUS_INPUT", fields: ["mission.status"] },
     };
-  } else if (observedTo !== observedFrom && TERMINAL_STATUSES.has(observedTo)) {
+  } else if (observedTo !== observedFrom && RUN_STOPPING_STATUSES.has(observedTo)) {
     if (observedTo === AccountingMissionStatus.COMPLETED) {
       outcome = { kind: "SUCCEEDED" };
     } else {

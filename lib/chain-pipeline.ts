@@ -43,6 +43,7 @@ import {
 	IntentRegistryImpl,
 	MissionEventType,
 	MissionRuntime,
+	isTerminal,
 	waitReasonFor,
 	type IntentRegistry,
 	type MissionEvent,
@@ -91,6 +92,7 @@ import {
 	type ScopeBinding,
 } from "./canonicalization.js";
 import { EvidenceGraphStore } from "./evidence-graph.js";
+import { revisionRequiredReason } from "./mission-commands.js";
 import {
 	createDurableMissionStores,
 	type DurableMissionStores,
@@ -206,13 +208,6 @@ export interface ChainRunResult<O> {
 	replayed: boolean;
 	blocked?: ChainBlocked;
 }
-
-/** Terminal engine statuses are never advanced and never replayed. */
-const TERMINAL_STATUSES: ReadonlySet<AccountingMissionStatus> = new Set([
-	AccountingMissionStatus.COMPLETED,
-	AccountingMissionStatus.FAILED,
-	AccountingMissionStatus.REJECTED,
-]);
 
 /** Registry flags the engine handler reads at apply time (per run). */
 interface ChainRegistryState {
@@ -497,7 +492,10 @@ async function boundAuthorizationFor(
 	return record;
 }
 
-/** The active non-terminal mission for the bound scope + intent. */
+/**
+ * The active non-terminal mission for the bound scope + intent. Terminal comes
+ * from the kernel (`isTerminal`): a REJECTED mission stays active (S3).
+ */
 async function findActiveChainMission(
 	stores: DurableMissionStores,
 	intent: MissionIntent,
@@ -509,7 +507,7 @@ async function findActiveChainMission(
 			mission.companyId === binding.scope.company &&
 			mission.fiscalPeriod === binding.scope.fiscalPeriod &&
 			mission.intent === intent &&
-			!TERMINAL_STATUSES.has(mission.status),
+			!isTerminal(mission.status),
 	);
 	if (candidates.length === 0) {
 		return undefined;
@@ -1000,6 +998,13 @@ export async function runChainStep<I, O>(
 	);
 	const startedNow = loadedMission === undefined;
 	if (loadedMission !== undefined) {
+		// A rejected mission advances only after an explicit revision (S3).
+		const revision = revisionRequiredReason(loadedMission);
+		if (revision !== undefined) {
+			return blockedResult(definition, "mission", revision, {
+				mission: loadedMission,
+			});
+		}
 		mission = loadedMission;
 	} else {
 		mission = await startChainMissionInternal(

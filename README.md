@@ -419,6 +419,7 @@ scope** and fail closed otherwise:
 | --- | --- |
 | `/drenyra:mission <intent>` | Start an EDA mission |
 | `/drenyra:continue` | Advance the active mission |
+| `/drenyra:revise <mission-id>` | Re-queue a mission the approver rejected, through the kernel |
 | `/drenyra:resume <mission-id>` | Resume a mission from the durable store |
 | `/drenyra:receipt <id>` | Show a receipt; `verify <id>` checks it |
 | `/drenyra:evidence <op-json>` | Evidence-graph operations (add node/edge, query lineage) |

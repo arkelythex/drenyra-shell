@@ -34,6 +34,7 @@ import {
   IntentRegistryImpl,
   MissionEventType,
   MissionRuntime,
+  isTerminal,
   waitReasonFor,
   type AccountingException,
   type IntentHandler,
@@ -49,6 +50,7 @@ import type { RoutingExecutionPorts } from "./routing/types.js";
 import {
   EDA_PHASE,
   EDA_PHASE_ORDER,
+  awaitsRevision,
   createEdaSteps,
   derivePreparedStep,
   nextAuthorizedActionFor,
@@ -82,12 +84,23 @@ function isMissionIntent(value: string): value is MissionIntent {
   return (EDA_INTENTS as readonly string[]).includes(value);
 }
 
-/** Terminal engine statuses are never advanced and never replayed. */
-const TERMINAL_STATUSES: ReadonlySet<AccountingMissionStatus> = new Set([
-  AccountingMissionStatus.COMPLETED,
-  AccountingMissionStatus.FAILED,
-  AccountingMissionStatus.REJECTED,
-]);
+/**
+ * The refusal reason for a mission that must be revised before it can advance,
+ * or undefined when the mission is not awaiting a revision. Shared by continue,
+ * the chain pipeline, and the monthly close so every surface names the same
+ * resolving command.
+ */
+export function revisionRequiredReason(
+  mission: Pick<MissionSnapshot, "id" | "status">,
+): string | undefined {
+  if (!awaitsRevision(mission.status)) {
+    return undefined;
+  }
+  return (
+    `mission ${mission.id} is ${mission.status} — revise it with ` +
+    `/drenyra:revise ${mission.id} before it can advance; nothing advanced`
+  );
+}
 
 /** Input for starting one EDA mission (design §4.4 start side). */
 export interface StartEdaMissionInput {
@@ -101,6 +114,12 @@ export interface StartEdaMissionInput {
 export interface AdvanceEdaMissionInput {
   missionId: string;
   storesRoot?: string;
+}
+
+/** The result of a revision: the re-queued mission and the status it left. */
+export interface ReviseEdaMissionResult {
+  mission: MissionSnapshot;
+  previousStatus: AccountingMissionStatus;
 }
 
 /** A structured authority denial: the bound mode is below the phase's family. */
@@ -170,6 +189,31 @@ function markInProgress(
 }
 
 /**
+ * The step plan consistent with QUEUED (S2): intake stays COMPLETED, bind-scope
+ * and every later step return to PENDING, and the mission resumes at
+ * bind-scope. Blockers, the proposal, and the rejection stay as the audit trail.
+ */
+function requeueSteps(mission: MissionSnapshot): MissionSnapshot {
+  const steps = mission.steps.map((step) => {
+    if (step.id === EDA_PHASE.INTAKE) {
+      return step;
+    }
+    const { startedAt: _startedAt, completedAt: _completedAt, error: _error, ...rest } =
+      step;
+    return { ...rest, status: "PENDING" as const };
+  });
+  const done = steps.filter(
+    (step) => step.status === "COMPLETED" || step.status === "SKIPPED",
+  ).length;
+  return {
+    ...mission,
+    steps,
+    currentStep: EDA_PHASE.BIND_SCOPE,
+    progress: steps.length === 0 ? 0 : done / steps.length,
+  };
+}
+
+/**
  * The generic per-intent engine handler: lifecycle phases go through engine
  * transitions (intake DRAFT→QUEUED, bind-scope QUEUED→RUNNING, approve
  * RUNNING→AWAITING_APPROVAL, archive APPROVED→COMPLETED); missing evidence
@@ -180,6 +224,15 @@ function genericIntentHandler(intent: MissionIntent): IntentHandler {
   return {
     intent,
     async execute(mission: MissionSnapshot): Promise<MissionSnapshot | null> {
+      // Revision edges (S2): Pi proposes them; the kernel validates each one
+      // against VALID_TRANSITIONS. They run before the prepared-step path,
+      // which would otherwise read a REJECTED mission as RUNNING.
+      if (mission.status === AccountingMissionStatus.REJECTED) {
+        return { ...mission, status: AccountingMissionStatus.REVISION_REQUESTED };
+      }
+      if (mission.status === AccountingMissionStatus.REVISION_REQUESTED) {
+        return { ...requeueSteps(mission), status: AccountingMissionStatus.QUEUED };
+      }
       const prepared = derivePreparedStep(mission);
       if (prepared === null || prepared.disposition !== "RUN") {
         return null;
@@ -309,20 +362,14 @@ export class EdaMissionCoordinator {
 	async advance(
 		input: AdvanceEdaMissionInput,
 	): Promise<AdvanceEdaMissionResult> {
-    const snapshot = await this.stores.store.findById(input.missionId);
-    if (snapshot === undefined) {
-      throw new Error(`mission-commands: mission ${input.missionId} not found`);
-    }
     // Scope boundary (REQ-SCOPE-006): a mission is only advanceable under the
     // canonical scope it was created for.
-    if (
-      snapshot.companyId !== this.binding.scope.company ||
-      snapshot.fiscalPeriod !== this.binding.scope.fiscalPeriod
-    ) {
-      throw new Error(
-        `mission-commands: mission ${input.missionId} is outside the bound scope ` +
-          `(${this.binding.scope.company}/${this.binding.scope.fiscalPeriod})`,
-      );
+    const snapshot = await this.loadInScope(input.missionId);
+    // A rejected mission advances only after an explicit revision (S3): refuse
+    // before any apply, or the intent handler would revise it silently.
+    const revision = revisionRequiredReason(snapshot);
+    if (revision !== undefined) {
+      throw new Error(`mission-commands: ${revision}`);
     }
     const prepared = derivePreparedStep(snapshot, this.binding.scopeHash);
     const wait = waitReasonFor(snapshot.status);
@@ -440,6 +487,33 @@ export class EdaMissionCoordinator {
   }
 
   /**
+   * Revise a REJECTED mission (S2): propose `REJECTED -> REVISION_REQUESTED`
+   * and then `REVISION_REQUESTED -> QUEUED` to the kernel through two `execute`
+   * applies; the kernel validates each edge. The QUEUED snapshot resumes at
+   * bind-scope. Fails closed — writing nothing — when the mission is unknown,
+   * outside the bound scope, or not REJECTED. A mission left in
+   * REVISION_REQUESTED by an interrupted revise resumes with the second edge.
+   * Non-fiscal lifecycle step: it emits the kernel's events and no receipt (S6).
+   */
+  async revise(missionId: string): Promise<ReviseEdaMissionResult> {
+    assertMissionScopeReady(this.binding.scope);
+    const snapshot = await this.loadInScope(missionId);
+    if (!awaitsRevision(snapshot.status)) {
+      throw new Error(
+        `mission-commands: mission ${missionId} is ${snapshot.status} — ` +
+          "only a REJECTED mission can be revised; nothing written",
+      );
+    }
+    const previousStatus = snapshot.status;
+    let current = snapshot;
+    if (current.status === AccountingMissionStatus.REJECTED) {
+      current = await this.applyRevisionEdge(current, "revision-requested");
+    }
+    current = await this.applyRevisionEdge(current, "requeue");
+    return { mission: current, previousStatus };
+  }
+
+  /**
    * The active mission for the bound scope: the most recently updated
    * non-terminal mission for the bound company + fiscal period, or undefined.
    */
@@ -455,6 +529,39 @@ export class EdaMissionCoordinator {
    */
   async resumeAll(): Promise<RecoveryReport> {
     return recoverDurableMissions(this.runtime, this.stores);
+  }
+
+  /** Load a mission that must exist and belong to the bound scope. */
+  private async loadInScope(missionId: string): Promise<MissionSnapshot> {
+    const snapshot = await this.stores.store.findById(missionId);
+    if (snapshot === undefined) {
+      throw new Error(`mission-commands: mission ${missionId} not found`);
+    }
+    if (
+      snapshot.companyId !== this.binding.scope.company ||
+      snapshot.fiscalPeriod !== this.binding.scope.fiscalPeriod
+    ) {
+      throw new Error(
+        `mission-commands: mission ${missionId} is outside the bound scope ` +
+          `(${this.binding.scope.company}/${this.binding.scope.fiscalPeriod})`,
+      );
+    }
+    return snapshot;
+  }
+
+  /** One kernel-validated revision edge (the intent handler proposes it). */
+  private async applyRevisionEdge(
+    snapshot: MissionSnapshot,
+    edge: "revision-requested" | "requeue",
+  ): Promise<MissionSnapshot> {
+    const applied = await this.runtime.apply(
+      this.executeCommand(snapshot.id, snapshot.version),
+      {
+        expectedMissionVersion: snapshot.version,
+        idempotencyKey: `eda:${snapshot.id}:revise-${edge}:v${snapshot.version}`,
+      },
+    );
+    return applied.snapshot;
   }
 
   private executeCommand(missionId: string, expectedVersion: number) {
@@ -564,7 +671,11 @@ export async function findActiveEdaMission(
   return pickActiveMission(await stores.store.list(), binding);
 }
 
-    /** The most recently updated non-terminal mission matching the binding's scope. */
+    /**
+     * The most recently updated non-terminal mission matching the binding's
+     * scope. Terminal comes from the kernel (`isTerminal`): a REJECTED mission
+     * can still be revised, so it stays active (S3).
+     */
     function pickActiveMission(
       all: MissionSnapshot[],
       binding: ScopeBinding,
@@ -573,7 +684,7 @@ export async function findActiveEdaMission(
         (mission) =>
           mission.companyId === binding.scope.company &&
           mission.fiscalPeriod === binding.scope.fiscalPeriod &&
-          !TERMINAL_STATUSES.has(mission.status),
+          !isTerminal(mission.status),
       );
       if (candidates.length === 0) {
         return undefined;

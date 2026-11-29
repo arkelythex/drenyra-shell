@@ -25,7 +25,7 @@ There is no CDA group in the palette. CDA has no chain yet ([method](method.md#c
 
 ## What "pending" means
 
-A mission is pending while the pinned kernel says it is not terminal. The kernel's terminal states are `COMPLETED` and `FAILED`. A `REJECTED` mission can still move to `REVISION_REQUESTED`, so it shows as pending a human.
+A mission is pending while the pinned kernel says it is not terminal. The kernel's terminal states are `COMPLETED` and `FAILED`. A `REJECTED` mission can still move to `REVISION_REQUESTED`, so it shows as pending a human until `/drenyra:revise <id>` re-queues it.
 
 | Wait (from the kernel) | Action the view points to |
 | --- | --- |
@@ -33,6 +33,8 @@ A mission is pending while the pinned kernel says it is not terminal. The kernel
 | `EVIDENCE` | Attach evidence with `/drenyra:evidence`, then `/drenyra:continue <id>` |
 | `POLICY_GATE` | Review the blockers. The harness never overrides a gate |
 | none, `BLOCKED` | Review the blockers |
+| none, `REJECTED` | `/drenyra:revise <id>` re-queues it through the kernel; `/drenyra:continue` refuses it until then |
+| none, `REVISION_REQUESTED` | An interrupted revision: finish it with `/drenyra:revise <id>` |
 | none, runnable | `/drenyra:continue <id>` |
 
 ## Live workspace

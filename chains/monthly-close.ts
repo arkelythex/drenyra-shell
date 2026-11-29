@@ -40,6 +40,7 @@ import {
   MissionEventType,
   MissionRuntime,
   WaitReason,
+  isTerminal,
   waitReasonFor,
   type BoundMissionCommand,
   type IntentHandler,
@@ -74,6 +75,7 @@ import {
   type PreparedStep,
 } from "../lib/accounting-status.js";
 import { createDurableMissionStores, type DurableMissionStores } from "../lib/mission-store.js";
+import { revisionRequiredReason } from "../lib/mission-commands.js";
     import {
       EvidenceGraphStore,
       EVIDENCE_NODE_KIND,
@@ -720,8 +722,14 @@ export class MonthlyCloseChain {
     }
     this.assertMateriality(input.materiality);
 
-    let current =
-      (await this.findActiveMission()) ?? (await this.startMission(input));
+    const active = await this.findActiveMission();
+    // A rejected close advances only after an explicit revision (S3): refuse
+    // before any write instead of failing later with INVALID_TRANSITION.
+    const revision = active === undefined ? undefined : revisionRequiredReason(active);
+    if (revision !== undefined) {
+      throw new Error(`monthly-close: ${revision}`);
+    }
+    let current = active ?? (await this.startMission(input));
     // Ensure the reused mission carries the run's materiality + source refs.
     if (!this.materialityByMission.has(current.id)) {
       this.materialityByMission.set(current.id, input.materiality);
@@ -791,7 +799,8 @@ export class MonthlyCloseChain {
       /**
        * The active non-terminal monthly-close mission for the bound scope, or
        * undefined when none exists (run() continues an in-flight close instead of
-       * starting a second one).
+       * starting a second one). Terminal comes from the kernel (`isTerminal`): a
+       * REJECTED mission stays active until it is revised (S3).
        */
       private async findActiveMission(): Promise<MissionSnapshot | undefined> {
         const all = await this.stores.store.list();
@@ -800,9 +809,7 @@ export class MonthlyCloseChain {
             mission.companyId === this.binding.scope.company &&
             mission.fiscalPeriod === this.binding.scope.fiscalPeriod &&
             mission.intent === "monthly-close" &&
-            mission.status !== AccountingMissionStatus.COMPLETED &&
-            mission.status !== AccountingMissionStatus.FAILED &&
-            mission.status !== AccountingMissionStatus.REJECTED,
+            !isTerminal(mission.status),
         );
       }
 

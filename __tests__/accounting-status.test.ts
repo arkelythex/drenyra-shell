@@ -108,6 +108,22 @@ describe("T-S2-004 installed engine states (design §1)", () => {
     expect(view.nextAuthorizedAction).toBeUndefined();
   });
 
+  it("points a rejected or interrupted revision at /drenyra:revise, never at approval (mission-revision S3)", async () => {
+    for (const state of [
+      AccountingMissionStatus.REJECTED,
+      AccountingMissionStatus.REVISION_REQUESTED,
+    ]) {
+      const steps = createEdaSteps("monthly-close").map((step) =>
+        step.id === EDA_PHASE.APPROVE ? { ...step, status: "IN_PROGRESS" as const } : step,
+      );
+      const mission = makeMission({ status: state, steps, currentStep: EDA_PHASE.APPROVE });
+      const view = await buildAccountingStatus(statusInput(mission));
+      expect(view.mission?.preparedStep, `state ${state}`).toBeNull();
+      expect(view.nextAuthorizedAction?.actionFamily).toBe(ACTION_FAMILY.QUERY);
+      expect(view.nextAuthorizedAction?.reason).toContain(`/drenyra:revise ${mission.id}`);
+    }
+  });
+
   it("surfaces the human-wait classification per state (SC-MISS-005/006)", async () => {
     const cases: Array<[AccountingMissionStatus, WaitReason | undefined]> = [
       [AccountingMissionStatus.WAITING_FOR_EVIDENCE, WaitReason.EVIDENCE],
