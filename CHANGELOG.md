@@ -9,6 +9,15 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Fixed — the live workspace refreshes after commands
+
+- Checked in a real Pi 1.6.0 session (RPC mode): the status entry and the
+  checklist widget only refreshed on `session_start` and `agent_end`, so after
+  `/drenyra:scope set` or `/drenyra:mission` they kept showing "scope
+  incomplete" until the next agent run. The commands that bind the scope or
+  change a mission now refresh the workspace when they finish. The refresh is
+  best effort and never throws.
+
 ### Added — revise a rejected mission
 
 - **`/drenyra:revise <mission-id>`** re-queues a mission the approver rejected.

@@ -155,11 +155,15 @@ function asWorkspaceContext(ctx: unknown): WorkspaceContext {
   return typeof ctx === "object" && ctx !== null ? (ctx as WorkspaceContext) : {};
 }
 
-/** Register the workspace commands and the live widget refresh. */
+/**
+ * Register the workspace commands and the live widget refresh. Returns the
+ * refresh so commands that change the scope or a mission can call it after
+ * they run (it never rejects).
+ */
 export function registerOperatorWorkspace(
   pi: WorkspaceExtensionApi,
   deps: OperatorWorkspaceDeps,
-): void {
+): (ctx: unknown) => Promise<void> {
   const { scopeGuard, storesRoot } = deps;
 
   async function listMissions(): Promise<MissionSnapshot[]> {
@@ -280,4 +284,5 @@ export function registerOperatorWorkspace(
     // one that ignores the result loses nothing (refresh never rejects).
     pi.on(event, (_event, ctx) => refreshWorkspace(asWorkspaceContext(ctx).ui));
   }
+  return (ctx: unknown) => refreshWorkspace(asWorkspaceContext(ctx).ui);
 }
