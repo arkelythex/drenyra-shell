@@ -18,9 +18,9 @@
 
 ## Tasks
 
-- [x] **T1** — Coordinator `approve` / `reject` with every S2–S4 check; RED then GREEN. *(S2, S3, S4, S6)* · inline
-- [x] **T2** — Commands, scope policy, palette, pending action, descriptor and surface tests. *(S5)* · inline
-- [ ] **T3** — Spec requirement, README, `docs/operator-workspace.md`, CHANGELOG, capability evidence, lock facts; independent verification. *(S7)* · inline + verifier
+- [x] **T1** — Coordinator `approve` / `reject` with every S2–S4 check; RED then GREEN. *(S2, S3, S4, S6)* · inline — `288c85e`
+- [x] **T2** — Commands, scope policy, palette, pending action, descriptor and surface tests. *(S5)* · inline — `288c85e`
+- [x] **T3** — Spec requirement, README, `docs/operator-workspace.md`, CHANGELOG, capability evidence, lock facts; independent verification. *(S7)* · inline + verifier — `288c85e` and the close commit
 
 Route: inline (no writer reason: one behavior, sequential); independent verifier at the end (Risk line names item 2).
 
@@ -41,3 +41,15 @@ Context: it followed the closing report that listed "Un comando `/drenyra:reject
 - The kernel's `approve` / `reject` only validate the edge (`runtime.js` `resolveTarget`); they neither check the proposal nor record the rejection, so Pi validates the proposal and records `rejection` itself.
 - `ACTION_FAMILY.APPROVE` requires `PREPARE` (`lib/authority-gates.ts`).
 - The monthly close approves through `ApprovalGate` with an R2 floor (`chains/monthly-close.ts`), hence the S2 refusal for `monthly-close` missions.
+
+### L4 — 2026-11-29 — RED / GREEN
+
+- RED: the 13 tests in `__tests__/mission-decision.test.ts` failed (no `approve` / `reject`, commands not registered), as did the pending-action and surface tests. GREEN after T1–T2; full suite 962 passed; typecheck, style, capability, and package gates pass.
+- Only the `correction` intent has the approve phase REQUIRED; the tests use it, since the other intents skip approve without a proposal or blocker.
+
+### L5 — 2026-11-29 — independent verification
+
+- Verdict: S1–S7 PASS. Refusals leave the whole store tree, idempotency records included, byte-identical; no path bypasses the monthly-close R2 gate; an approve whose step update fails recovers through `/drenyra:continue`.
+- Blocker B1 (fixed): `/drenyra:approve <id> extra text` approved and silently dropped the text. Approve now refuses anything after the id with the usage message and writes nothing; regression test added.
+- Advisories applied: the `docs/operator-workspace.md` APPROVAL row no longer says R2 for every mission; a misnamed test was renamed.
+- Advisories recorded, not acted on: (A1) if the kernel reject succeeds and the rejection record write then fails, the reason is lost — it needs a storage failure; (A2) `rejection` holds one entry, so a later rejection replaces an earlier one; (A3) a reconcile-chain mission interrupted between its two kernel calls could be approved with `/drenyra:approve` — its gate already passed; (A4) like the chain pipeline, approve does not re-check the proposal evidence hash against current evidence.

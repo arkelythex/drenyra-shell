@@ -13,7 +13,7 @@ current_test_state:
       command: bun test
       classification: dirty-candidate
       evidence_scope: current
-      candidate_identity: "dirty-sha256:dcf7af45d8a525e755ddbc4007818978ce4d4b5c0b1850b3dd1002a4f84f8a12"
+      candidate_identity: "dirty-sha256:2da20b8d12312cc512ef32421c753b1fcfbde611db1aedc903049fcc079f2bd2"
       evidence_date: 2026-10-27
       evidence: >-
             Verified current snapshot. `bun test` from the canonical repository root

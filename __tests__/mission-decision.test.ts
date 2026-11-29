@@ -236,7 +236,16 @@ describe("/drenyra:approve and /drenyra:reject commands (S2, S3, S5)", () => {
 		expect(await footprint(coordinator, mission.id)).toEqual(before);
 	});
 
-	it("reports a kernel-side refusal as machine JSON with decided false", async () => {
+	it("refuses approve with text after the id instead of dropping it, and writes nothing", async () => {
+		const { root, coordinator, mission } = await awaitingApproval();
+		const before = await footprint(coordinator, mission.id);
+		const out = await commandHarness(root)("drenyra:approve", `${mission.id} looks good to me`);
+		expect(out).toContain("usage — /drenyra:approve <mission-id>");
+		expect(machine(out)).toMatchObject({ command: "approve", missionId: mission.id, decided: false });
+		expect(await footprint(coordinator, mission.id)).toEqual(before);
+	});
+
+	it("reports a coordinator refusal as machine JSON with decided false", async () => {
 		const { root, mission } = await awaitingApproval("monthly-close");
 		const out = await commandHarness(root)("drenyra:approve", mission.id);
 		expect(machine(out)).toMatchObject({ command: "approve", missionId: mission.id, decided: false });

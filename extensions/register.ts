@@ -1190,11 +1190,15 @@ export function registerDrenyraShellExtension(
           console.log(`${name}: canonical scope present but invalid — re-bind via /drenyra:scope`);
           return;
         }
-        if (missionId.length === 0 || (decision === "reject" && reason.length === 0)) {
+        // approve takes only the id: extra text is refused, never silently dropped.
+        const malformed =
+          missionId.length === 0 ||
+          (decision === "reject" ? reason.length === 0 : reason.length > 0);
+        if (malformed) {
           refuse(
             missionId.length === 0 ? null : missionId,
             decision === "approve"
-              ? "usage — /drenyra:approve <mission-id> (a mission AWAITING_APPROVAL); nothing written"
+              ? "usage — /drenyra:approve <mission-id> (only the id of a mission AWAITING_APPROVAL); nothing written"
               : "usage — /drenyra:reject <mission-id> <reason> (a reason is required); nothing written",
           );
           return;

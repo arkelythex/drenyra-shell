@@ -29,7 +29,7 @@ A mission is pending while the pinned kernel says it is not terminal. The kernel
 
 | Wait (from the kernel) | Action the view points to |
 | --- | --- |
-| `APPROVAL` | A professional approves (R2): `/drenyra:close <approverId>` for a monthly close; any other mission is approved with `/drenyra:approve <id>` or rejected with `/drenyra:reject <id> <reason>` |
+| `APPROVAL` | A monthly close is approved with `/drenyra:close <approverId>`, which evaluates its R2 gate; any other mission is approved with `/drenyra:approve <id>` or rejected with `/drenyra:reject <id> <reason>` |
 | `EVIDENCE` | Attach evidence with `/drenyra:evidence`, then `/drenyra:continue <id>` |
 | `POLICY_GATE` | Review the blockers. The harness never overrides a gate |
 | none, `BLOCKED` | Review the blockers |
