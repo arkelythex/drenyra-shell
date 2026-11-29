@@ -9,6 +9,23 @@ and this project adheres to the version policy in [RELEASING.md](RELEASING.md).
 
 ## Unreleased — runtime pin → 0.4.1 (release event, pre-alpha)
 
+### Added — revise a rejected mission
+
+- **`/drenyra:revise <mission-id>`** re-queues a mission the approver rejected.
+  The kernel allows `REJECTED → REVISION_REQUESTED → QUEUED`; Pi proposes both
+  edges through `MissionRuntime.apply` and the kernel validates them. The
+  mission resumes at `bind-scope` with its blockers and proposal kept. It
+  requires the complete scope and fails closed otherwise (REQ-CMD-011).
+- **Behavior change.** Pi no longer treats `REJECTED` as terminal: the active
+  mission lookups use the kernel's `isTerminal`. `/drenyra:continue`,
+  `/drenyra:close`, and the chain runs refuse a rejected mission and name
+  `/drenyra:revise <id>`, where a rejected close used to start a new mission.
+  `/drenyra:status` and `/drenyra:pending` point at the same command.
+- **No receipt.** A revision is a lifecycle step like `/drenyra:continue`, not
+  a fiscal mutation, so it emits the kernel's events and no new receipt type.
+- Pi still never sends the kernel `reject`; a rejection comes from another
+  client of the same kernel.
+
 ### Changed — runtime-dependency contract v0.3 (approved by the owner, 2026-11-28)
 
 - **Rule 3** names the bundled package as the primary install route and the
